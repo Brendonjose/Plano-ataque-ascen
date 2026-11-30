@@ -8,14 +8,16 @@ test('v3: torre, ficha de vistoria, entregas, reprovas, categorias e o que defin
   try {
     await importarV6(page);
     const url = page.url().split('#')[0];
-    // Torre: três modos.
+    // Torre (mesma tela do Lançar; o endereço antigo #torre continua funcionando): três modos.
     await page.goto(url + '#torre');
     await page.waitForSelector('.torre .celula');
     assert.strictEqual(await page.locator('.torre .celula').count(), 94);
-    assert.ok((await page.innerText('.gargalo')).includes('Gargalo'));
+    assert.ok((await page.innerText('.gargalo')).includes('gargalo'));
     await page.click('.seg button:has-text("Por apartamento")');
-    assert.match(await page.innerText('.torre .celula[data-apto="164"]'), /\d+\/\d+/);
+    await page.waitForSelector('.lista-servicos-apto');
     await page.click('.seg button:has-text("Entrega")');
+    await page.waitForSelector('.torre .celula.blq, .torre .celula.lib');
+    assert.ok((await page.innerText('main')).includes('Aprovados de primeira'));
     await page.screenshot({ path: 'test-results/torre-entrega.png', fullPage: true });
     // Ficha de vistoria pela Torre: reprovar com 2 motivos.
     await page.click('.torre .celula[data-apto="164"]');

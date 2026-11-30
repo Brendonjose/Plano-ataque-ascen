@@ -172,11 +172,12 @@
   }
   function telaInicial() {
     const p = ctx.usuario ? ctx.usuario.papel : 'admin';
-    const pref = p === 'empreiteira' ? 'acompanhamento' : (p === 'diretoria' ? 'torre' : 'lancar');
+    const pref = p === 'empreiteira' ? 'acompanhamento' : 'lancar';
     return TELAS.find(t => t.id === pref && visivel(t)) || TELAS.find(visivel);
   }
   function telaAtual() {
-    const id = (location.hash || '').slice(1).split('?')[0];
+    let id = (location.hash || '').slice(1).split('?')[0];
+    if (id === 'torre') id = 'lancar'; // a Torre da v3 virou a mesma tela do Lançar
     const t = TELAS.find(x => x.id === id);
     return t && visivel(t) ? t : telaInicial();
   }
