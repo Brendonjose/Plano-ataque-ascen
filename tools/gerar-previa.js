@@ -31,6 +31,31 @@ const reprovados = [];
 motivos.forEach((m, k) => { const a = pega(); reprovados.push(a); e = V.reprovar(e, a, { realizada: d(-8 + k), acompanhadoPor: acomp, motivos: m, novaData: d(2 + k * 3) }); });
 e = V.aprovar(e, reprovados[0], { realizada: d(-1), acompanhadoPor: acomp }); // aprovado após reprova
 for (let k = 0; k < 3; k++) e = V.agendar(e, pega(), d(1 + k * 2), acomp);
+// Compromissos semanais de EXEMPLO: 2 empreiteiras × 3 semanas (2 passadas + a atual).
+{
+  const C = PA.motor.compromissos, CA = PA.acoes.compromisso;
+  const sem0 = C.semanaDe(hoje);
+  const r0 = PA.motor.calcular(e, hoje);
+  const emps = PA.motor.empreiteiras(e, r0.cron).unicas.map(x => x.trim())
+    .filter(n => PA.motor.relatorio(e, r0, { empreiteira: n }).linhas.filter(l => l.situacao !== 'Bloqueado' && l.situacao !== 'Executado').length >= 8).slice(0, 2);
+  const motivosEx = ['Falta de mão de obra', 'Falta de material', 'Serviço anterior não liberado'];
+  emps.forEach((emp, ei) => {
+    const livres = PA.motor.relatorio(e, PA.motor.calcular(e, hoje), { empreiteira: emp }).linhas
+      .filter(l => l.situacao !== 'Bloqueado' && l.situacao !== 'Executado').slice(0, 8)
+      .map(l => ({ servicoId: PA.modelo.POR_ORDEM[l.ordem].id, apto: l.apto, dataRelatorio: l.dataNecessaria }));
+    [[-14, livres.slice(0, 3)], [-7, livres.slice(3, 6)], [0, livres.slice(6, 8)]].forEach(([d, itens], wi) => {
+      const sem = sem0 + d;
+      const comData = itens.map((it, k) => Object.assign({}, it, { dataCombinada: PA.datas.workday(sem - 1, 1 + k, new Set(e.feriados)) }));
+      e = CA.salvarLista(e, { semana: sem, empreiteira: emp, itens: comData }, sem);
+      if (d < 0) comData.forEach((it, k) => {
+        const c = e.compromissos.find(x => x.semana === sem && x.apto === it.apto && x.servicoId === it.servicoId);
+        if (k === 0) e = PA.acoes.lancar(e, it.servicoId, it.apto, { codigo: '1', dataReal: it.dataCombinada, obs: 'Exemplo' });
+        else if (k === 1 && (ei + wi) % 2 === 0) { e = PA.acoes.lancar(e, it.servicoId, it.apto, { codigo: '1', dataReal: PA.datas.workday(it.dataCombinada, 2, new Set(e.feriados)), obs: 'Exemplo' }); e = CA.justificar(e, c.uid, motivosEx[ei], 'Exemplo'); }
+        else { e = CA.justificar(e, c.uid, motivosEx[(k + ei) % 3], 'Exemplo'); if (d === -7 && k === 2) e = CA.passarAdiante(e, c.uid, PA.datas.workday(sem0 - 1, 3, new Set(e.feriados))); }
+      });
+    });
+  });
+}
 e.meta.pilhaDesfazer = [];
 e.meta.ultimoBackup = hoje; // a prévia não cobra backup
 e.meta.origem = 'Prévia v3 · planilha v6 + vistorias de exemplo';
