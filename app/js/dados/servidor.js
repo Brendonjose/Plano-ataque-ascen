@@ -3,7 +3,7 @@
   'use strict';
   const PA = root.PA = root.PA || {};
   PA.dados = PA.dados || {};
-  const COLECOES = ['lancamentos', 'equipes', 'pendencias', 'manuais', 'semanas', 'parametros', 'vistorias'];
+  const COLECOES = ['lancamentos', 'equipes', 'pendencias', 'manuais', 'semanas', 'parametros', 'vistorias', 'compromissos'];
   const nulo0 = v => (typeof v === 'number' && v !== 0 ? v : null); // campo número vazio no PocketBase = 0
 
   // ---- Conversão estado ⇄ registros ----
@@ -11,7 +11,7 @@
     const ids = PA.dados.ids;
     if (op.tipo === 'lanc') {
       const v = op.valor;
-      return { colecao: 'lancamentos', id: ids.lanc(op.servico, op.apto), dados: v && { servico: op.servico, apto: op.apto, codigo: v.codigo || '', data_real: typeof v.dataReal === 'number' ? v.dataReal : 0, obs: v.obs || '' } };
+      return { colecao: 'lancamentos', id: ids.lanc(op.servico, op.apto), dados: v && { servico: op.servico, apto: op.apto, codigo: v.codigo || '', data_real: typeof v.dataReal === 'number' ? v.dataReal : 0, obs: v.obs || '', concluido_em: typeof v.concluidoEm === 'number' ? v.concluidoEm : 0 } };
     }
     if (op.tipo === 'equipe') return { colecao: 'equipes', id: ids.equipe(op.chave), dados: op.valor === null ? null : { chave: op.chave, equipe: Number(op.valor) || 0 } };
     if (op.tipo === 'pend') {
@@ -26,6 +26,11 @@
       return { colecao: 'vistorias', id: ids.vistoria(op.uid), dados: v && { uid: op.uid, apto: v.apto, numero: v.numero || 0, agendada: v.agendada || 0, realizada: v.realizada || 0,
         resultado: v.resultado, motivos: v.motivos || [], acompanhado_por: v.acompanhadoPor || '', obs: v.obs || '' } };
     }
+    if (op.tipo === 'compromisso') {
+      const c = op.valor;
+      return { colecao: 'compromissos', id: ids.compromisso(op.uid), dados: c && { uid: op.uid, semana: c.semana, empreiteira: c.empreiteira, servico: c.servicoId, apto: c.apto,
+        data_relatorio: c.dataRelatorio || 0, data_combinada: c.dataCombinada || 0, motivo: c.motivo || '', obs: c.obs || '', origem: c.origem || '' } };
+    }
     if (op.tipo === 'param') return { colecao: 'parametros', id: ids.param(op.chave), dados: op.valor === null ? null : { chave: op.chave, valor: op.valor } };
     throw new Error('Operação desconhecida: ' + op.tipo);
   }
@@ -35,6 +40,7 @@
       const v = { codigo: r.codigo || '' };
       if (nulo0(r.data_real) !== null) v.dataReal = r.data_real;
       if (r.obs) v.obs = r.obs;
+      if (nulo0(r.concluido_em) !== null) v.concluidoEm = r.concluido_em;
       return { tipo: 'lanc', servico: r.servico, apto: r.apto, valor: v };
     }
     if (colecao === 'equipes') return { tipo: 'equipe', chave: r.chave, valor: apagado ? null : r.equipe };
@@ -49,6 +55,11 @@
       if (apagado) return { tipo: 'vistoria', uid: r.uid, valor: null };
       return { tipo: 'vistoria', uid: r.uid, valor: { uid: r.uid, apto: r.apto, numero: r.numero, agendada: nulo0(r.agendada), realizada: nulo0(r.realizada), resultado: r.resultado,
         motivos: Array.isArray(r.motivos) ? r.motivos : [], acompanhadoPor: r.acompanhado_por || '', obs: r.obs || '' } };
+    }
+    if (colecao === 'compromissos') {
+      if (apagado) return { tipo: 'compromisso', uid: r.uid, valor: null };
+      return { tipo: 'compromisso', uid: r.uid, valor: { uid: r.uid, semana: r.semana, empreiteira: r.empreiteira, servicoId: r.servico, apto: r.apto,
+        dataRelatorio: nulo0(r.data_relatorio), dataCombinada: nulo0(r.data_combinada), motivo: r.motivo || '', obs: r.obs || '', origem: r.origem || '' } };
     }
     if (colecao === 'parametros') return { tipo: 'param', chave: r.chave, valor: apagado ? null : r.valor };
     return null;
@@ -96,7 +107,7 @@
         for (const r of lista) { versoes[chave(c, r.id)] = r.updated; const op = registroParaOp(c, r, false); if (op) ops.push(op); }
       }
       // Parâmetros primeiro (base), depois o resto.
-      const ordem = { param: 0, equipe: 1, lanc: 2, pend: 2, manual: 2, semana: 2, vistoria: 2 };
+      const ordem = { param: 0, equipe: 1, lanc: 2, pend: 2, manual: 2, semana: 2, vistoria: 2, compromisso: 2 };
       ops.sort((a, b) => ordem[a.tipo] - ordem[b.tipo]);
       e = PA.dados.aplicarOps(e, ops);
       e.meta.origem = 'servidor';
@@ -154,7 +165,7 @@
 
     async function importarTudo(estado) {
       const ops = PA.dados.diff(PA.modelo.estadoVazio(), estado);
-      const corpo = { origem: estado.meta && estado.meta.origem || '', lancamentos: [], equipes: [], pendencias: [], manuais: [], semanas: [], parametros: [], vistorias: [] };
+      const corpo = { origem: estado.meta && estado.meta.origem || '', lancamentos: [], equipes: [], pendencias: [], manuais: [], semanas: [], parametros: [], vistorias: [], compromissos: [] };
       // Parâmetros do estado completo (o diff contra o vazio só traz o que difere do padrão).
       for (const c of PA.dados.PARAMS) {
         if (!ops.some(o => o.tipo === 'param' && o.chave === c)) ops.push({ tipo: 'param', chave: c, valor: JSON.parse(JSON.stringify(estado[c])) });

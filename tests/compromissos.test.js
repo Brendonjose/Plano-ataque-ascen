@@ -107,3 +107,14 @@ test('motivos padrão', () => {
   assert.strictEqual(PA.modelo.motivosCompromisso.padrao.length, 9);
   assert.deepStrictEqual(PA.modelo.motivosCompromisso.de(base), PA.modelo.motivosCompromisso.padrao);
 });
+test('ida e volta: diff, aplicarOps e registros', () => {
+  let e1 = PA.acoes.compromisso.salvarLista(base, { semana: deISO('2026-11-30'), empreiteira: 'Camargo', itens: [{ servicoId: 'loucas', apto: 14, dataRelatorio: null, dataCombinada: deISO('2026-12-04') }] }, deISO('2026-11-30'));
+  e1 = PA.acoes.lancar(e1, 'loucas', 54, { codigo: '1' });
+  const ops = PA.dados.diff(base, e1);
+  assert.ok(ops.some(o => o.tipo === 'compromisso'));
+  const volta = ops.map(o => { const r = PA.dados.servidor.opParaRegistro(o); return PA.dados.servidor.registroParaOp(r.colecao, r.dados, false); });
+  const e2 = PA.dados.aplicarOps(base, volta);
+  assert.deepStrictEqual(e2.compromissos, e1.compromissos);
+  assert.strictEqual(e2.lancamentos.loucas[54].concluidoEm, e1.lancamentos.loucas[54].concluidoEm);
+  assert.strictEqual(PA.dados.ids.compromisso('x')[0], 'c');
+});

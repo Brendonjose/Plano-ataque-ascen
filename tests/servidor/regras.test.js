@@ -94,3 +94,26 @@ test('vistorias: obra grava; diretoria e empreiteira não; histórico registra',
   const alts = await S.su.collection('alteracoes').getFullList({ filter: 'tabela="vistorias"' });
   assert.strictEqual(alts.length, 1);
 });
+test('compromissos: obra grava; diretoria e empreiteira não; empreiteira lê; chave única', async () => {
+  const dados = { id: 'cteste000000001', uid: 'cu1', semana: 46356, empreiteira: 'Camargo', servico: 'loucas', apto: 14, data_relatorio: 46358, data_combinada: 46358 };
+  for (const papel of ['empreiteira', 'diretoria']) {
+    const c = await S.cliente(papel);
+    assert.ok([400, 403, 404].includes(await falha(c.collection('compromissos').create(dados))), papel);
+  }
+  const obra = await S.cliente('obra');
+  const r = await obra.collection('compromissos').create(dados);
+  assert.strictEqual(r.atualizado_por, S.usuarios.obra.id);
+  const emp = await S.cliente('empreiteira');
+  assert.strictEqual((await emp.collection('compromissos').getFullList()).length, 1, 'empreiteira lê');
+  assert.ok([400, 403, 404].includes(await falha(emp.collection('compromissos').update(dados.id, { motivo: 'x' }))));
+  assert.strictEqual(await falha(obra.collection('compromissos').create(Object.assign({}, dados, { id: 'cteste000000002', uid: 'cu2' }))), 400, 'chave duplicada');
+  const alts = await S.su.collection('alteracoes').getFullList({ filter: 'tabela="compromissos"' });
+  assert.strictEqual(alts.length, 1);
+});
+test('lançamentos têm concluido_em (0 nos antigos)', async () => {
+  const obra = await S.cliente('obra');
+  const r = await obra.collection('lancamentos').create({ id: 'l05014000000000', servico: 'loucas', apto: 14, codigo: '1' });
+  assert.strictEqual(r.concluido_em, 0);
+  const r2 = await obra.collection('lancamentos').update(r.id, { concluido_em: 46360 });
+  assert.strictEqual(r2.concluido_em, 46360);
+});
