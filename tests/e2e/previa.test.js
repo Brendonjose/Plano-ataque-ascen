@@ -26,6 +26,8 @@ test('prévia: abre na Torre com os dados embutidos, sem importar e sem erros', 
     await p.waitForSelector('.ranking-barras');
     await p.goto('file://' + path.join(dir, 'teste.html') + '#compromissos');
     await p.waitForSelector('table.compromissos tbody tr');
+    await p.click('button[title="Semana anterior"]');
+    await p.waitForSelector('table.compromissos tbody tr');
     assert.match(await p.innerText('.kpi.aderencia'), /\d+%/);
     assert.ok(await p.locator('table.aderencia td.ad-bom, table.aderencia td.ad-medio, table.aderencia td.ad-ruim').count() > 0);
     assert.deepStrictEqual(erros, []);

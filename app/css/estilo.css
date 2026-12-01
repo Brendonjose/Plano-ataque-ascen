@@ -260,4 +260,4 @@ table.quadro td.trc { color: var(--canc); }
 table.aderencia td.ad-bom { background: var(--ok-bg); color: var(--ok); font-weight: 600; }
 table.aderencia td.ad-medio { background: var(--and-bg); color: var(--and); font-weight: 600; }
 table.aderencia td.ad-ruim { background: var(--late-bg); color: var(--late); font-weight: 600; }
-table.compromissos td select, table.compromissos td input { max-width: 200px; }
+table.compromissos td select { max-width: 170px; } table.compromissos td input { max-width: 140px; }

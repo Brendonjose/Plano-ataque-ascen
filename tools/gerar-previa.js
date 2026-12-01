@@ -45,7 +45,7 @@ for (let k = 0; k < 3; k++) e = V.agendar(e, pega(), d(1 + k * 2), acomp);
       .map(l => ({ servicoId: PA.modelo.POR_ORDEM[l.ordem].id, apto: l.apto, dataRelatorio: l.dataNecessaria }));
     [[-14, livres.slice(0, 3)], [-7, livres.slice(3, 6)], [0, livres.slice(6, 8)]].forEach(([d, itens], wi) => {
       const sem = sem0 + d;
-      const comData = itens.map((it, k) => Object.assign({}, it, { dataCombinada: PA.datas.workday(sem - 1, 1 + k, new Set(e.feriados)) }));
+      const comData = itens.map((it, k) => Object.assign({}, it, { dataCombinada: PA.datas.workday(sem - 1, (d === 0 ? 4 : 1) + k, new Set(e.feriados)) }));
       e = CA.salvarLista(e, { semana: sem, empreiteira: emp, itens: comData }, sem);
       if (d < 0) comData.forEach((it, k) => {
         const c = e.compromissos.find(x => x.semana === sem && x.apto === it.apto && x.servicoId === it.servicoId);
@@ -55,6 +55,11 @@ for (let k = 0; k < 3; k++) e = V.agendar(e, pega(), d(1 + k * 2), acomp);
       });
     });
   });
+  // Nos exemplos, o dia do lançamento é o próprio dia da conclusão (sem marca de "lançado com atraso").
+  for (const sid of Object.keys(e.lancamentos)) for (const a of Object.keys(e.lancamentos[sid])) {
+    const l = e.lancamentos[sid][a];
+    if (l.obs === 'Exemplo' && typeof l.dataReal === 'number') l.concluidoEm = l.dataReal;
+  }
 }
 e.meta.pilhaDesfazer = [];
 e.meta.ultimoBackup = hoje; // a prévia não cobra backup
