@@ -209,10 +209,10 @@ Limitar textos no cliente (empreiteira 120, motivo 80, obs 500).
   - status concluído por fórmula fica "data não registrada".
 - **Empreiteira do item:** fica com o texto gravado no combinado e não segue mudanças posteriores de empresa.
 
-## 10. Pendentes de resposta do Brendon
+## 10. Decididos pelo Brendon (01/12/2026)
 
-1. Item vencido pode ser editado ou removido? Proposta: travado depois de vencido; só "passar para a próxima semana".
-2. Data real digitada "para trás" vale como está? Proposta: vale, mas marca "lançado com atraso" quando for mais de 2 dias úteis antes do `concluidoEm`.
+1. **Item vencido fica travado.** Antes da data combinada, o item pode ser editado ou removido. Depois de vencido, não se apaga nem se muda a data: a única saída é "passar para a próxima semana", e na semana original ele segue como não cumprido. `salvarLista` recusa remover ou alterar a data de item vencido (validação na ação e na tela).
+2. **Data real "para trás" vale como digitada.** Se ela for mais de 2 dias úteis anterior ao `concluidoEm`, o item ganha a marca **"lançado com atraso"** para a engenharia conferir (só informativa; não muda a situação).
 
 ## 11. Decisões deixadas ao builder
 
