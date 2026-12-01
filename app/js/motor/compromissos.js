@@ -34,14 +34,16 @@
     const out = { codigo: 'aberto', diasAtraso: 0, concluidoEm: null, fonte: null, lancadoComAtraso: false, semMotivo: false };
     const vencido = res.hoje > c.dataCombinada;
     if (status === 'Cancelado') out.codigo = 'cancelado';
-    else if (status === 'Concluído') {
+    else if (sucessor && (vencido || status === 'Concluído')) {
+      out.codigo = 'adiante'; // foi passado para outra semana: na semana original fica como não cumprido
+      if (status === 'Concluído') { const dc = dataConclusao(estado, c, fer); Object.assign(out, { concluidoEm: dc.data, fonte: dc.fonte, lancadoComAtraso: dc.lancadoComAtraso }); }
+    } else if (status === 'Concluído') {
       const dc = dataConclusao(estado, c, fer);
       Object.assign(out, { concluidoEm: dc.data, fonte: dc.fonte, lancadoComAtraso: dc.lancadoComAtraso });
       const atraso = dc.data !== null && dc.data > c.dataCombinada ? Math.max(0, D().networkdays(c.dataCombinada, dc.data, fer) - 1) : 0;
-      if (sucessor && atraso > 0) out.codigo = 'adiante';
-      else if (atraso > 0) { out.codigo = 'atraso'; out.diasAtraso = atraso; }
+      if (atraso > 0) { out.codigo = 'atraso'; out.diasAtraso = atraso; }
       else out.codigo = 'prazo';
-    } else if (vencido) out.codigo = sucessor ? 'adiante' : 'nao';
+    } else if (vencido) out.codigo = 'nao';
     out.semMotivo = ['nao', 'adiante', 'atraso'].includes(out.codigo) && !c.motivo;
     return out;
   }

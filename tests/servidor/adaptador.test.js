@@ -107,3 +107,11 @@ test('compromissos e concluidoEm vão e voltam pelo servidor', async () => {
   assert.strictEqual(e2.lancamentos.loucas[24].concluidoEm, e1.lancamentos.loucas[24].concluidoEm);
   assert.deepStrictEqual(e2.motivosCompromisso, ['A', 'B']);
 });
+test('CP1-I4: mesma chave de compromisso criada em dois aparelhos vira conflito (não "sem permissão")', async () => {
+  const d = await adaptador('obra');
+  const base = { semana: 46363, empreiteira: 'Camargo', servicoId: 'loucas', apto: 44, dataRelatorio: null, dataCombinada: 46365, motivo: '', obs: '', origem: '' };
+  const r1 = await d.gravar([{ tipo: 'compromisso', uid: 'dupA', valor: Object.assign({ uid: 'dupA' }, base) }]);
+  assert.strictEqual(r1.ok, true, JSON.stringify(r1.falhas));
+  const r2 = await d.gravar([{ tipo: 'compromisso', uid: 'dupB', valor: Object.assign({ uid: 'dupB' }, base, { empreiteira: 'camargo' }) }]);
+  assert.deepStrictEqual([r2.ok, r2.falhas[0].motivo], [false, 'conflito']);
+});

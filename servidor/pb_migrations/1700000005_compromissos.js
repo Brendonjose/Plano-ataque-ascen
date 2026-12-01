@@ -21,7 +21,7 @@ migrate((app) => {
       { type: 'autodate', name: 'created', onCreate: true, onUpdate: false },
       { type: 'autodate', name: 'updated', onCreate: true, onUpdate: true }
     ],
-    indexes: ['CREATE UNIQUE INDEX idx_comp_uid ON compromissos (uid)', 'CREATE UNIQUE INDEX idx_comp_chave ON compromissos (semana, empreiteira, servico, apto)']
+    indexes: ['CREATE UNIQUE INDEX idx_comp_uid ON compromissos (uid)', 'CREATE UNIQUE INDEX idx_comp_chave ON compromissos (semana, empreiteira COLLATE NOCASE, servico, apto)']
   }));
   const lanc = app.findCollectionByNameOrId('lancamentos');
   lanc.fields.add(new NumberField({ name: 'concluido_em', onlyInt: true }));

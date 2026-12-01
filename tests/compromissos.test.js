@@ -118,3 +118,11 @@ test('ida e volta: diff, aplicarOps e registros', () => {
   assert.strictEqual(e2.lancamentos.loucas[54].concluidoEm, e1.lancamentos.loucas[54].concluidoEm);
   assert.strictEqual(PA.dados.ids.compromisso('x')[0], 'c');
 });
+test('CP1-I3: com sucessor, o original fica passado adiante mesmo concluído na data', () => {
+  const orig = item({ apto: 54, uid: 'o2' });
+  const novo = item({ apto: 54, uid: 'n2', semana: deISO('2026-11-23'), dataCombinada: deISO('2026-11-27'), origem: 'o2' });
+  let e = comLanc(base, 54, { codigo: '1', dataReal: deISO('2026-11-18') }); e.compromissos = [orig, novo];
+  assert.strictEqual(sit(e, orig, deISO('2026-11-30')).codigo, 'adiante');
+  e = comLanc(base, 54, { codigo: '1' }); e.compromissos = [orig, novo];
+  assert.strictEqual(sit(e, orig, deISO('2026-11-30')).codigo, 'adiante');
+});

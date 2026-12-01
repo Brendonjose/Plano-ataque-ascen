@@ -50,7 +50,22 @@
   /** Anota o dia (real) em que o apto foi marcado concluído; preserva se já estava; apaga se deixou de estar. */
   function marcarConclusao(servicoId, l, anterior) {
     if (!codigoConcluido(servicoId, l.codigo)) { delete l.concluidoEm; return; }
-    l.concluidoEm = anterior && typeof anterior.concluidoEm === 'number' && codigoConcluido(servicoId, anterior.codigo) ? anterior.concluidoEm : PA.datas.hojeSerial();
+    const jaConcluido = anterior && codigoConcluido(servicoId, anterior.codigo);
+    if (!jaConcluido) l.concluidoEm = PA.datas.hojeSerial();
+    else if (typeof anterior.concluidoEm === 'number') l.concluidoEm = anterior.concluidoEm;
+    else delete l.concluidoEm; // concluído antes desta versão: não inventa a data
+  }
+  /** Mesmo código em vários aptos (modo seleção); mantém o resto de cada lançamento. */
+  function lancarVarios(estado, servicoId, aptos, valor) {
+    const s = PA.modelo.POR_ID[servicoId];
+    return alterar(estado, `${s.nome} · ${aptos.length} aptos`, e => {
+      for (const a of aptos) {
+        const anterior = e.lancamentos[servicoId][a];
+        const l = Object.assign({}, anterior, { codigo: String(valor.codigo) }, typeof valor.dataReal === 'number' ? { dataReal: valor.dataReal } : {}, valor.obs ? { obs: String(valor.obs) } : {});
+        marcarConclusao(servicoId, l, anterior);
+        e.lancamentos[servicoId][a] = l;
+      }
+    });
   }
   /** Volta os aptos ao cálculo automático: apaga código e data real, mantém a observação. */
   function limpar(estado, servicoId, aptos) {
@@ -221,6 +236,7 @@
         const atuais = {}; e.compromissos.filter(daLista).forEach(c => { atuais[chaveC(c)] = c; });
         const manter = new Set();
         for (const i of d.itens || []) {
+          if (typeof i.dataCombinada !== 'number' || !isFinite(i.dataCombinada)) continue;
           const k = chaveC({ semana: d.semana, empreiteira: emp, servicoId: i.servicoId, apto: i.apto });
           const c = atuais[k];
           if (c) { if (!vencido(c, hoje) && typeof i.dataCombinada === 'number') c.dataCombinada = i.dataCombinada; manter.add(c); continue; }
@@ -238,9 +254,13 @@
       });
     },
     /** Passa um item não cumprido para a semana da nova data, guardando a data do relatório original. */
-    passarAdiante(estado, uid, novaData) {
+    passarAdiante(estado, uid, novaData, hojeReal) {
+      const hoje = typeof hojeReal === 'number' ? hojeReal : PA.datas.hojeSerial();
       const o = (estado.compromissos || []).find(x => x.uid === uid);
-      if (!o) return estado;
+      // Só item vencido, e para uma semana posterior à dele.
+      if (!o || !vencido(o, hoje) || typeof novaData !== 'number' || PA.motor.compromissos.semanaDe(novaData) <= o.semana) return estado;
+      const alvo = estado.compromissos.find(c => chaveC(c) === chaveC(Object.assign({}, o, { semana: PA.motor.compromissos.semanaDe(novaData) })));
+      if (alvo && vencido(alvo, hoje)) return estado;
       return alterar(estado, `Compromisso apto ${o.apto} → ${PA.datas.fmtCurto(novaData)}`, e => {
         const semana = PA.motor.compromissos.semanaDe(novaData);
         const k = chaveC(Object.assign({}, o, { semana }));
@@ -251,5 +271,5 @@
       });
     }
   };
-  PA.acoes = { compromisso, vistoria, limpar, alterar, desfazer, ultimoRotulo, lancar, backupJSON, restaurarJSON, importarPorCima, backupAtrasado, marcarBackup, registrarSemana, pendencia, manual };
+  PA.acoes = { lancarVarios, compromisso, vistoria, limpar, alterar, desfazer, ultimoRotulo, lancar, backupJSON, restaurarJSON, importarPorCima, backupAtrasado, marcarBackup, registrarSemana, pendencia, manual };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -279,7 +279,7 @@
       sucesso: op => { const k = PA.dados.servidor.chaveOp(op); ctx.minhasVersoes[k] = ctx.dados.versaoLocal(op); },
       mudou: (n, motivo) => { if (motivo === 'rede') ctx.semConexao = true; else if (!n) ctx.semConexao = false; desenhar(); },
       sessao: () => pedirLogin('Sua sessão expirou ou o acesso foi alterado. Entre de novo para enviar os lançamentos.'),
-      recusa: (op, f) => { toast('O servidor recusou uma alteração (sem permissão). Recarregando os dados.'); carregarDoServidor(); }
+      recusa: (op, f) => { toast(f && f.motivo === 'conflito' ? 'Outra pessoa já registrou o mesmo item ao mesmo tempo. Recarregando os dados.' : 'O servidor recusou uma alteração (sem permissão). Recarregando os dados.'); carregarDoServidor(); }
     });
   }
   function pedirLogin(aviso) {

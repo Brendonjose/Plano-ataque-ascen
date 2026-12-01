@@ -47,7 +47,7 @@ test('justificar limita textos', () => {
 test('passar adiante cria continuação com origem', () => {
   let s = A().salvarLista(e, lista([it(14, deISO('2026-12-01'))]), ANTES);
   const o = s.compromissos[0];
-  s = A().passarAdiante(s, o.uid, deISO('2026-12-09'));
+  s = A().passarAdiante(s, o.uid, deISO('2026-12-09'), deISO('2026-12-02'));
   const n = s.compromissos.find(c => c.origem === o.uid);
   assert.deepStrictEqual([n.semana, n.dataCombinada, n.dataRelatorio, n.apto], [deISO('2026-12-07'), deISO('2026-12-09'), deISO('2026-12-01'), 14]);
   assert.strictEqual(s.compromissos.find(c => c.uid === o.uid).dataCombinada, deISO('2026-12-01'));
@@ -55,7 +55,8 @@ test('passar adiante cria continuação com origem', () => {
 test('desfazer passar adiante', () => {
   let s = A().salvarLista(e, lista([it(14, deISO('2026-12-01'))]), ANTES);
   const antes = JSON.stringify(s.compromissos);
-  s = A().passarAdiante(s, s.compromissos[0].uid, deISO('2026-12-09'));
+  s = A().passarAdiante(s, s.compromissos[0].uid, deISO('2026-12-09'), deISO('2026-12-02'));
+  assert.strictEqual(s.compromissos.length, 2);
   s = PA.acoes.desfazer(s);
   assert.strictEqual(JSON.stringify(s.compromissos), antes);
 });
@@ -68,6 +69,7 @@ test('concluidoEm gravado, preservado e apagado', () => {
   assert.strictEqual(s.lancamentos.loucas[14].concluidoEm, hoje - 5);
   s = PA.acoes.lancar(s, 'loucas', 14, { codigo: 'and' });
   assert.strictEqual(s.lancamentos.loucas[14].concluidoEm, undefined);
+  s = PA.acoes.lancar(s, 'piso', 14, { codigo: 'and' });
   s = PA.acoes.lancar(s, 'piso', 14, { codigo: '2' });
   assert.strictEqual(s.lancamentos.piso[14].concluidoEm, hoje);
   s = PA.acoes.limpar(PA.acoes.lancar(s, 'loucas', 14, { codigo: '1', obs: 'y' }), 'loucas', [14]);
@@ -82,4 +84,31 @@ test('importar por cima mantém compromissos', () => {
   s = JSON.parse(JSON.stringify(s)); s.motivosCompromisso = ['A'];
   const { estado } = PA.acoes.importarPorCima(s, e);
   assert.deepStrictEqual([estado.compromissos.length, estado.motivosCompromisso], [1, ['A']]);
+});
+// ---- Checkpoint 1 ----
+test('CP1-I1: lançar vários aptos grava e apaga concluidoEm', () => {
+  let s = PA.acoes.lancarVarios(e, 'loucas', [14, 54], { codigo: '1' });
+  assert.deepStrictEqual([s.lancamentos.loucas[14].concluidoEm, s.lancamentos.loucas[54].concluidoEm], [PA.datas.hojeSerial(), PA.datas.hojeSerial()]);
+  s = PA.acoes.lancarVarios(s, 'loucas', [14], { codigo: 'and' });
+  assert.strictEqual(s.lancamentos.loucas[14].concluidoEm, undefined);
+});
+test('CP1-I2: passar adiante só de item vencido e para semana posterior', () => {
+  let s = A().salvarLista(e, lista([it(14, deISO('2026-12-01'))]), ANTES);
+  const o = s.compromissos[0];
+  assert.strictEqual(A().passarAdiante(s, o.uid, deISO('2026-12-09'), deISO('2026-11-30')), s, 'não vencido');
+  assert.strictEqual(A().passarAdiante(s, o.uid, deISO('2026-12-03'), deISO('2026-12-02')), s, 'mesma semana');
+  assert.strictEqual(A().passarAdiante(s, o.uid, deISO('2026-11-25'), deISO('2026-12-02')), s, 'semana passada');
+  const s2 = A().passarAdiante(s, o.uid, deISO('2026-12-09'), deISO('2026-12-02'));
+  assert.strictEqual(s2.compromissos.length, 2);
+});
+test('CP1-M: lançar só obs/data em apto já concluído sem concluidoEm não inventa a data', () => {
+  const s0 = JSON.parse(JSON.stringify(e)); s0.lancamentos.loucas[23] = { codigo: '1' };
+  const s = PA.acoes.lancar(s0, 'loucas', 23, { codigo: '1', obs: 'x' });
+  assert.strictEqual(s.lancamentos.loucas[23].concluidoEm, undefined);
+});
+test('CP1-M: item sem data combinada é ignorado; empreiteira gravada com o nome da lista', () => {
+  const s = A().salvarLista(e, { semana: SEM, empreiteira: ' Camargo ', itens: [{ servicoId: 'loucas', apto: 14, dataRelatorio: null }] }, ANTES);
+  assert.strictEqual(s.compromissos.length, 0);
+  const s2 = A().salvarLista(e, { semana: SEM, empreiteira: ' Camargo ', itens: [it(14, deISO('2026-12-02'))] }, ANTES);
+  assert.strictEqual(s2.compromissos[0].empreiteira, 'Camargo');
 });

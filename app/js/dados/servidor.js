@@ -69,6 +69,7 @@
     const st = err && err.status;
     if (!st || st === 429 || st >= 500) return 'rede'; // temporário: tenta de novo depois
     if (st === 401) return 'sessao';
+    if (st === 409) return 'conflito';
     return 'permissao';
   }
 
@@ -131,7 +132,15 @@
         try { r = await col.create(Object.assign({ id }, dados)); } catch (e2) {
           // Outra pessoa criou o mesmo registro ao mesmo tempo: vale a última gravação → atualiza.
           if (e2.status !== 400) throw e2;
-          r = await col.update(id, dados);
+          try { r = await col.update(id, dados); } catch (e3) {
+            // Não existe com este id, mas a criação foi recusada: outro registro já ocupa a mesma chave.
+            if (e3.status === 404 && colecao === 'compromissos') {
+              let outro = null;
+              try { outro = await col.getFirstListItem(pb.filter('semana = {:s} && empreiteira ~ {:e} && servico = {:v} && apto = {:a}', { s: dados.semana, e: dados.empreiteira, v: dados.servico, a: dados.apto })); } catch (e4) { /* não achou */ }
+              if (outro && outro.id !== id) { const c = new Error('Conflito'); c.status = 409; throw c; }
+            }
+            throw e3;
+          }
         }
       }
       versoes[chave(colecao, id)] = r.updated;

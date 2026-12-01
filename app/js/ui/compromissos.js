@@ -61,7 +61,7 @@
       h('button.btn.prim', { onclick: () => {
         if (!di.value) { toast('Informe a data.'); return; }
         m.fechar();
-        PA.ui.aplicar(PA.acoes.compromisso.passarAdiante(ctx.estado, c.uid, PA.datas.deISO(di.value)), { msg: 'Passado para ' + fmt.data(PA.datas.deISO(di.value)) });
+        PA.ui.aplicar(PA.acoes.compromisso.passarAdiante(ctx.estado, c.uid, PA.datas.deISO(di.value), ctx.hoje), { msg: 'Passado para ' + fmt.data(PA.datas.deISO(di.value)) });
       } }, 'Passar adiante')]);
   }
 
