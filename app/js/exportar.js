@@ -87,6 +87,7 @@
     return PA.acoes.restaurarJSON(s);
   }
   /** Relatório por empreiteira em Excel. */
+  const SIT_COMP = { prazo: 'No prazo', atraso: 'Com atraso', nao: 'Não cumprido', aberto: 'Ainda no prazo', adiante: 'Passado adiante', cancelado: 'Fora do escopo' };
   function relatorio(rel) {
     const wb = X().utils.book_new();
     const c = rel.cabecalho;
@@ -94,10 +95,13 @@
       ['RELATÓRIO DE PRAZOS — EDIFÍCIO VENTISETTE'], ['Empreiteira', c.empreiteira], ['Prumadas', c.prumadas.map(f => 'Final ' + f).join(', ')], ['Emitido em', dt(c.emitidoEm)], [],
       ['Serviço', 'Executado', 'Total', '% executado', 'Data-limite', 'Término no ritmo atual', 'Folga (dias)', 'Equipe atual', 'Equipe necessária'],
       ...c.servicos.map(s => [s.nome, s.executado, s.total, pc(s.pct), dt(s.limite), dt(s.termino), vz(s.folga), s.equipe, vz(s.necessaria)]), [],
-      ['Apto', 'Pav', 'Final', 'Serviço', 'Situação', 'PRECISA ESTAR PRONTO', 'Previsto no ritmo atual', 'Data-limite', 'Pendências abertas'],
-      ...rel.linhas.map(l => [l.apto, l.pav, l.final, l.servico, l.situacao + (l.atrasado ? ' (atrasado)' : ''), dt(l.dataNecessaria), dt(l.previsto), dt(l.limite), l.pendencias || ''])
+      ...(rel.compromissosSemana && rel.compromissosSemana.length ? [
+        ['COMPROMISSOS DESTA SEMANA'], ['Serviço', 'Apto', 'Data combinada', 'Situação'],
+        ...rel.compromissosSemana.map(c => [(PA.modelo.POR_ID[c.servicoId] || {}).nome || c.servicoId, c.apto, dt(c.dataCombinada), SIT_COMP[c.sit.codigo] || c.sit.codigo]), []] : []),
+      ['Apto', 'Pav', 'Final', 'Serviço', 'Situação', 'DATA A CUMPRIR', 'Origem da data', 'Previsto no ritmo atual', 'Data-limite', 'Pendências abertas'],
+      ...rel.linhas.map(l => [l.apto, l.pav, l.final, l.servico, l.situacao + (l.atrasado ? ' (atrasado)' : ''), dt(l.dataCumprir), l.combinado ? 'combinado' : 'relatório', dt(l.previsto), dt(l.limite), l.pendencias || ''])
     ];
-    aba(wb, 'Relatório', linhas, [8, 6, 6, 22, 18, 20, 20, 14, 12]);
+    aba(wb, 'Relatório', linhas, [8, 6, 6, 22, 18, 16, 14, 20, 14, 12]);
     return wb;
   }
   PA.exportar = { workbook, estadoEmbutido, relatorio };

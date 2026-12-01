@@ -17,6 +17,13 @@ test('compromissos: obra monta a lista, lança, vê a situação e justifica um 
     await page.click('.modal button:has-text("Salvar lista")');
     await page.waitForSelector('table.compromissos tbody tr');
     assert.strictEqual(await page.locator('table.compromissos tbody tr').count(), marcados);
+    // O relatório da empreiteira mostra a data combinada (uma data só) e o bloco da semana.
+    await page.goto(url + '#relatorios');
+    await page.selectOption('label:has-text("Empreiteira") select', 'Camargo');
+    await page.waitForSelector('.relatorio-folha .compromissos-semana');
+    assert.ok(await page.locator('.rel-linhas .pill:has-text("combinado")').count() >= 1);
+    await page.goto(url + '#compromissos');
+    await page.selectOption('label:has-text("Empreiteira") select', 'Camargo');
     // Lança o primeiro item como concluído hoje: vira "No prazo".
     const primeiro = await page.evaluate(() => { const c = PA.ui.ctx.estado.compromissos[0]; return { s: c.servicoId, a: c.apto }; });
     await page.evaluate(p => PA.ui.aplicar(PA.acoes.lancar(PA.ui.ctx.estado, p.s, p.a, { codigo: '1', dataReal: PA.ui.ctx.hoje })), primeiro);

@@ -48,14 +48,19 @@
         h('tbody', c.servicos.map(s => h('tr', h('td', h('b', s.nome)), h('td', s.executado + ' de ' + s.total), h('td', fmt.pct(s.pct)), h('td', fmt.data(s.limite)),
           h('td', fmt.dataOu(s.termino, 'concluído')), h('td', folgaEl(s.folga)), h('td', fmt.num(s.equipe) + ' → ' + fmt.num(s.necessaria)))))))
         : h('p.mudo', 'Nenhum serviço desta empreiteira nas prumadas escolhidas.'),
+      r.compromissosSemana && r.compromissosSemana.length ? h('div.compromissos-semana', { style: { margin: '0 0 14px' } }, h('div.secao-titulo', 'Compromissos desta semana'),
+        h('div.tabela-wrap', h('table.tab', h('thead', h('tr', ['Serviço', 'Apto', 'Data combinada', 'Situação'].map(t => h('th', t)))),
+          h('tbody', r.compromissosSemana.map(c => h('tr', h('td', (PA.modelo.POR_ID[c.servicoId] || {}).nome || c.servicoId), h('td', h('b', c.apto)), h('td', h('b', fmt.data(c.dataCombinada))),
+            h('td', h('span.pill.' + ({ prazo: 'ok', atraso: 'and', nao: 'late', aberto: 'lib', adiante: 'late', cancelado: 'canc' }[c.sit.codigo]), { prazo: 'No prazo', atraso: 'Com atraso', nao: 'Não cumprido', aberto: 'Ainda no prazo', adiante: 'Passado adiante', cancelado: 'Fora do escopo' }[c.sit.codigo])))))))) : null,
       r.linhas.length ? h('div.tabela-wrap', h('table.tab.rel-linhas',
-        h('thead', h('tr', ['Apto', 'Pav', 'Final', variosServ ? 'Serviço' : null, 'Situação', 'Precisa estar pronto', 'Previsto no ritmo atual', 'Data-limite', 'Pend.'].filter(Boolean).map(t => h('th', t)))),
+        h('thead', h('tr', ['Apto', 'Pav', 'Final', variosServ ? 'Serviço' : null, 'Situação', 'Data a cumprir', 'Previsto no ritmo atual', 'Data-limite', 'Pend.'].filter(Boolean).map(t => h('th', t)))),
         h('tbody', r.linhas.map(l => h('tr', h('td', h('b', l.apto)), h('td', l.pav), h('td', l.final), variosServ ? h('td', l.servico) : null,
           h('td', h('span.pill.' + ({ 'Executado': 'ok', 'Em execução': 'and', 'Liberado': 'lib', 'Bloqueado': 'blq' }[l.situacao] || 'blq'), l.situacao), l.atrasado ? h('span.neg.peq', ' atrasado') : null),
-          h('td', h('b', fmt.dataOu(l.dataNecessaria))), h('td', typeof l.previsto === 'number' && typeof l.dataNecessaria === 'number' && l.previsto > l.dataNecessaria ? h('span.neg', fmt.data(l.previsto)) : fmt.dataOu(l.previsto)),
+          h('td', h('b', fmt.dataOu(l.dataCumprir)), l.combinado ? h('span.pill.lib.peq', { style: { marginLeft: '6px' } }, 'combinado') : null),
+          h('td', typeof l.previsto === 'number' && typeof l.dataCumprir === 'number' && l.previsto > l.dataCumprir ? h('span.neg', fmt.data(l.previsto)) : fmt.dataOu(l.previsto)),
           h('td', fmt.data(l.limite)), h('td', l.pendencias ? '⚠ ' + l.pendencias : ''))))))
         : h('p.mudo', 'Nenhum apto pendente.'),
-      h('p.mudo.peq', { style: { marginTop: '12px' } }, '"Precisa estar pronto" é a data máxima para o apto terminar o serviço sem atrasar a entrega. "Previsto" é a data no ritmo atual; em vermelho quando passa do necessário. Bloqueado = aguarda o serviço anterior.'));
+      h('p.mudo.peq', { style: { marginTop: '12px' } }, '"Data a cumprir" é a data combinada na reunião semanal (marca "combinado") ou, sem compromisso, a data máxima para o apto terminar o serviço sem atrasar a entrega. "Previsto" é a data no ritmo atual; em vermelho quando passa do necessário. Bloqueado = aguarda o serviço anterior.'));
     el.appendChild(folha);
   }
   PA.ui.registrarTela('relatorios', { titulo: 'Relatórios por empreiteira', menu: 'Relatórios', icone: 'imprimir', render });

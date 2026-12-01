@@ -30,3 +30,17 @@ test('Excel do relatório tem uma linha por apto', () => {
   const linhas = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 }).filter(x => typeof x[0] === 'number');
   assert.strictEqual(linhas.length, r.linhas.length);
 });
+test('relatório: data a cumprir usa a data combinada do compromisso mais recente', () => {
+  const { deISO } = require('./helpers');
+  let s = PA.acoes.compromisso.salvarLista(e, { semana: deISO('2026-11-16'), empreiteira: 'Camargo', itens: [{ servicoId: 'loucas', apto: 14, dataRelatorio: 46344, dataCombinada: deISO('2026-11-20') }] }, deISO('2026-11-16'));
+  s = PA.acoes.compromisso.salvarLista(s, { semana: deISO('2026-11-23'), empreiteira: 'camargo', itens: [{ servicoId: 'loucas', apto: 54, dataRelatorio: 46344, dataCombinada: deISO('2026-11-26') }] }, deISO('2026-11-16'));
+  const r = PA.motor.relatorio(s, PA.motor.calcular(s, deISO('2026-11-17')), { empreiteira: 'Camargo' });
+  const l14 = r.linhas.find(l => l.apto === 14 && l.servicoId === 'loucas');
+  assert.deepStrictEqual([l14.dataCombinada, l14.dataCumprir, l14.combinado, l14.dataNecessaria], [deISO('2026-11-20'), deISO('2026-11-20'), true, 46344]);
+  const outra = r.linhas.find(l => l.apto !== 14 && l.apto !== 54);
+  assert.deepStrictEqual([outra.combinado, outra.dataCumprir], [false, outra.dataNecessaria]);
+  assert.deepStrictEqual(r.compromissosSemana.map(c => c.apto), [14]);
+  const wb = PA.exportar.relatorio(r);
+  const txt = JSON.stringify(wb.Sheets[wb.SheetNames[0]]);
+  assert.ok(txt.includes('DATA A CUMPRIR') && txt.includes('COMPROMISSOS DESTA SEMANA') && txt.includes('combinado'));
+});

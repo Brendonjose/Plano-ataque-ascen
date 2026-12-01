@@ -44,15 +44,27 @@
         equipe: L.equipe, necessaria: mos.includes('Sem prazo') ? 'Sem prazo' : (mos.filter(isNum).length ? Math.max(...mos.filter(isNum)) : null)
       };
     });
-    const linhas = itens.filter(i => opts.incluirExecutados || i.status !== 'Concluído').map(i => ({
-      apto: i.apto, pav: i.pav, final: i.final, servico: i.servico, ordem: i.ordem, situacao: SIT[i.status] || i.status, detalhe: i.detalhe, atrasado: i.atrasado,
+    // Compromisso mais recente desta empreiteira por serviço/apto: a data combinada é a que ela cumpre.
+    const comb = {};
+    for (const c of estado.compromissos || []) {
+      if (low(c.empreiteira) !== emp) continue;
+      const k = c.servicoId + '|' + c.apto;
+      if (!comb[k] || c.semana > comb[k].semana) comb[k] = c;
+    }
+    const linhas = itens.filter(i => opts.incluirExecutados || i.status !== 'Concluído').map(i => {
+      const c = i.status === 'Concluído' ? null : comb[i.servicoId + '|' + i.apto];
+      const nec = i.status === 'Concluído' ? null : i.dataNecessaria;
+      return {
+      apto: i.apto, servicoId: i.servicoId, dataCombinada: c ? c.dataCombinada : null, combinado: !!c, dataCumprir: c ? c.dataCombinada : nec, pav: i.pav, final: i.final, servico: i.servico, ordem: i.ordem, situacao: SIT[i.status] || i.status, detalhe: i.detalhe, atrasado: i.atrasado,
       dataNecessaria: i.status === 'Concluído' ? null : i.dataNecessaria, previsto: i.status === 'Concluído' ? null : i.terminoPrevisto,
       limite: i.limite, pendencias: pend[i.apto] || 0
-    }));
+    }; });
     const chave = v => (isNum(v) ? v : Infinity);
-    linhas.sort((a, b) => (a.situacao === 'Executado') - (b.situacao === 'Executado') || chave(a.dataNecessaria) - chave(b.dataNecessaria) || a.ordem - b.ordem || a.apto - b.apto);
+    linhas.sort((a, b) => (a.situacao === 'Executado') - (b.situacao === 'Executado') || chave(a.dataCumprir) - chave(b.dataCumprir) || a.ordem - b.ordem || a.apto - b.apto);
     const nome = (PA.motor.empreiteiras(estado, res.cron).unicas.find(u => low(u) === emp) || opts.empreiteira).trim();
-    return { cabecalho: { empreiteira: nome, servicos, prumadas: prum, emitidoEm: PA.datas.hojeSerial(), calculadoEm: res.hoje }, linhas };
+    const C = PA.motor.compromissos;
+    const compromissosSemana = C ? C.resumo(estado, res, { semana: C.semanaDe(res.hoje), empreiteira: opts.empreiteira }).itens : [];
+    return { cabecalho: { empreiteira: nome, servicos, prumadas: prum, emitidoEm: PA.datas.hojeSerial(), calculadoEm: res.hoje }, linhas, compromissosSemana };
   }
   PA.motor.relatorio = relatorio;
   PA.motor.daEmpreiteira = daEmpreiteira;

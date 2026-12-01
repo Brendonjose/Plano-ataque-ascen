@@ -219,3 +219,20 @@ Limitar textos no cliente (empreiteira 120, motivo 80, obs 500).
 - Se a Aderência é uma seção da aba Compromissos ou uma aba separada.
 - Visual dos cards e da tabela, seguindo o estilo existente.
 - Exportar os compromissos no Excel do relatório da empreiteira: opcional, se for barato.
+
+## 12. Relatório da empreiteira com uma data só (decidido pelo Brendon, opção A)
+
+**Problema:** o relatório mostrava a "data necessária", que é recalculada todo dia, e a obra cobrava pela data combinada, congelada. Eram duas datas diferentes para o mesmo apto.
+
+**Decisão:**
+- **Coluna "Data a cumprir":** substitui "Precisa estar pronto" na tela e no Excel.
+  - Se o apto tem compromisso da empreiteira para aquele serviço e o serviço ainda não foi executado, mostra a data combinada do compromisso mais recente (maior semana), com a marca *combinado*.
+  - Se não tem, mostra a data necessária, como antes.
+  - A ordenação usa essa data.
+- **Bloco "Compromissos desta semana"** no topo do relatório (tela e Excel): a lista da semana atual com serviço, apto, data combinada e situação.
+- `PA.motor.relatorio` mantém `dataNecessaria` intacta (a sugestão da lista continua usando a data do relatório) e acrescenta:
+  - `servicoId`;
+  - `dataCombinada` (number ou null);
+  - `dataCumprir`;
+  - `combinado` (bool);
+  - no retorno, `compromissosSemana` (itens de `resumo` da semana de `res.hoje` daquela empreiteira).
