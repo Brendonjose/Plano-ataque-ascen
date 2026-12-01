@@ -137,7 +137,7 @@
             if (e3.status === 404 && colecao === 'compromissos') {
               let outro = null;
               try { outro = await col.getFirstListItem(pb.filter('semana = {:s} && empreiteira ~ {:e} && servico = {:v} && apto = {:a}', { s: dados.semana, e: dados.empreiteira, v: dados.servico, a: dados.apto })); } catch (e4) { /* não achou */ }
-              if (outro && outro.id !== id) { const c = new Error('Conflito'); c.status = 409; throw c; }
+              if (outro && outro.id !== id && String(outro.empreiteira).toLowerCase() === String(dados.empreiteira).toLowerCase()) { const c = new Error('Conflito'); c.status = 409; throw c; }
             }
             throw e3;
           }

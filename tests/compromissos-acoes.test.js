@@ -112,3 +112,20 @@ test('CP1-M: item sem data combinada é ignorado; empreiteira gravada com o nome
   const s2 = A().salvarLista(e, { semana: SEM, empreiteira: ' Camargo ', itens: [it(14, deISO('2026-12-02'))] }, ANTES);
   assert.strictEqual(s2.compromissos[0].empreiteira, 'Camargo');
 });
+// ---- Checkpoint 2 ----
+test('CP2-I1: data combinada já passada é recusada (novo item ou edição)', () => {
+  const hoje = deISO('2026-12-02');
+  let s = A().salvarLista(e, lista([it(14, null, deISO('2026-12-01'))]), hoje);
+  assert.strictEqual(s.compromissos.length, 0, 'novo item com data passada');
+  s = A().salvarLista(e, lista([it(14, null, deISO('2026-12-04'))]), hoje);
+  s = A().salvarLista(s, lista([it(14, null, deISO('2026-12-01'))]), hoje);
+  assert.strictEqual(s.compromissos[0].dataCombinada, deISO('2026-12-04'), 'edição para data passada');
+  assert.strictEqual(A().salvarLista.recusados(e, lista([it(14, null, deISO('2026-12-01'))]), hoje), 1);
+});
+test('CP2-m4: passar adiante não reescreve item que já existe na semana de destino', () => {
+  let s = A().salvarLista(e, lista([it(14, deISO('2026-12-01'))]), ANTES);
+  s = A().salvarLista(s, { semana: deISO('2026-12-07'), empreiteira: 'Camargo', itens: [it(14, deISO('2026-12-10'))] }, ANTES);
+  const antes = JSON.stringify(s.compromissos);
+  const s2 = A().passarAdiante(s, s.compromissos[0].uid, deISO('2026-12-09'), deISO('2026-12-02'));
+  assert.strictEqual(JSON.stringify(s2.compromissos), antes);
+});

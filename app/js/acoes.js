@@ -239,7 +239,9 @@
           if (typeof i.dataCombinada !== 'number' || !isFinite(i.dataCombinada)) continue;
           const k = chaveC({ semana: d.semana, empreiteira: emp, servicoId: i.servicoId, apto: i.apto });
           const c = atuais[k];
-          if (c) { if (!vencido(c, hoje) && typeof i.dataCombinada === 'number') c.dataCombinada = i.dataCombinada; manter.add(c); continue; }
+          // Data combinada já passada não é aceita (travaria o item como não cumprido na hora).
+          if (c) { if (!vencido(c, hoje) && i.dataCombinada >= hoje) c.dataCombinada = i.dataCombinada; manter.add(c); continue; }
+          if (i.dataCombinada < hoje) continue;
           const n = { uid: novoUidC(), semana: d.semana, empreiteira: emp, servicoId: i.servicoId, apto: i.apto,
             dataRelatorio: typeof i.dataRelatorio === 'number' ? i.dataRelatorio : null, dataCombinada: i.dataCombinada, motivo: '', obs: '', origem: '' };
           e.compromissos.push(n); manter.add(n);
@@ -260,7 +262,7 @@
       // Só item vencido, e para uma semana posterior à dele.
       if (!o || !vencido(o, hoje) || typeof novaData !== 'number' || PA.motor.compromissos.semanaDe(novaData) <= o.semana) return estado;
       const alvo = estado.compromissos.find(c => chaveC(c) === chaveC(Object.assign({}, o, { semana: PA.motor.compromissos.semanaDe(novaData) })));
-      if (alvo && vencido(alvo, hoje)) return estado;
+      if (alvo) return estado; // já existe compromisso deste apto na semana de destino: não reescreve
       return alterar(estado, `Compromisso apto ${o.apto} → ${PA.datas.fmtCurto(novaData)}`, e => {
         const semana = PA.motor.compromissos.semanaDe(novaData);
         const k = chaveC(Object.assign({}, o, { semana }));
@@ -270,6 +272,17 @@
           dataRelatorio: o.dataRelatorio, dataCombinada: novaData, motivo: '', obs: '', origem: o.uid });
       });
     }
+  };
+  /** Quantos itens da lista seriam recusados por data combinada já passada (novos ou alterados). */
+  compromisso.salvarLista.recusados = (estado, d, hojeReal) => {
+    const hoje = typeof hojeReal === 'number' ? hojeReal : PA.datas.hojeSerial();
+    const emp = String(d.empreiteira || '').trim();
+    const atuais = (estado.compromissos || []).filter(c => c.semana === d.semana && String(c.empreiteira).trim().toLowerCase() === emp.toLowerCase());
+    return (d.itens || []).filter(i => {
+      if (typeof i.dataCombinada !== 'number' || i.dataCombinada >= hoje) return false;
+      const c = atuais.find(x => x.servicoId === i.servicoId && x.apto === i.apto);
+      return !c || (!vencido(c, hoje) && c.dataCombinada !== i.dataCombinada);
+    }).length;
   };
   PA.acoes = { lancarVarios, compromisso, vistoria, limpar, alterar, desfazer, ultimoRotulo, lancar, backupJSON, restaurarJSON, importarPorCima, backupAtrasado, marcarBackup, registrarSemana, pendencia, manual };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

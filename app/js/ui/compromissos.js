@@ -34,7 +34,7 @@
     const controles = lista.map(l => {
       const travado = !!(l.salvo && hoje > l.salvo.dataCombinada);
       const cb = h('input', { type: 'checkbox', checked: l.marcado, disabled: travado });
-      const di = h('input', { type: 'date', value: PA.datas.paraISO(l.dataCombinada), disabled: travado });
+      const di = h('input', { type: 'date', value: PA.datas.paraISO(l.dataCombinada), min: PA.datas.paraISO(hoje), disabled: travado });
       const linha = h('div.item-comp.linha', { style: { flexWrap: 'nowrap', gap: '10px', padding: '6px 0', borderBottom: '1px solid var(--line)' } },
         cb, h('div', { style: { flex: 1, minWidth: 0 } }, h('b', nomeServ(l.servicoId) + ' · apto ' + l.apto),
           h('div.mudo.peq', 'Relatório: ' + fmt.dataOu(l.dataRelatorio, 'sem data') + (l.bloqueado ? ' · aguarda serviço anterior' : '') + (travado ? ' · vencido: use "Passar para a próxima semana"' : ''))),
@@ -47,21 +47,26 @@
       h('div.linha', h('button.btn.prim', { onclick: () => {
         const itens = controles.filter(c => c.cb.checked).map(c => ({ servicoId: c.l.servicoId, apto: c.l.apto, dataRelatorio: c.l.dataRelatorio,
           dataCombinada: c.di.value ? PA.datas.deISO(c.di.value) : c.l.dataCombinada }));
+        const dados = { semana, empreiteira: emp, itens };
+        const rec = PA.acoes.compromisso.salvarLista.recusados(ctx.estado, dados, hoje);
+        if (rec) { toast(`${rec} item(ns) com data combinada já passada. Corrija a data (a partir de ${fmt.data(hoje)}) ou desmarque.`); return; }
         m.fechar();
-        PA.ui.aplicar(PA.acoes.compromisso.salvarLista(ctx.estado, { semana, empreiteira: emp, itens }, hoje), { msg: `Lista salva: ${itens.length} compromisso(s)` });
+        PA.ui.aplicar(PA.acoes.compromisso.salvarLista(ctx.estado, dados, hoje), { msg: `Lista salva: ${itens.length} compromisso(s)` });
       } }, 'Salvar lista'))], null, { largo: true });
   }
 
   function passarAdiante(ctx, c) {
     const C = PA.motor.compromissos, fer = new Set(ctx.estado.feriados || []);
-    const di = h('input', { type: 'date', value: PA.datas.paraISO(C.fimSemana(C.semanaDe(ctx.hoje) + 7, fer)) });
+    const di = h('input', { type: 'date', min: PA.datas.paraISO(C.semanaDe(c.semana) + 7), value: PA.datas.paraISO(C.fimSemana(C.semanaDe(ctx.hoje) + 7, fer)) });
     const m = modal(`Apto ${c.apto} · ${nomeServ(c.servicoId)}`, [
       h('p.peq', 'O item continua como não cumprido na semana original e entra na semana da nova data.'),
       h('label.campo', 'Nova data combinada', di),
       h('button.btn.prim', { onclick: () => {
         if (!di.value) { toast('Informe a data.'); return; }
+        const novo = PA.acoes.compromisso.passarAdiante(ctx.estado, c.uid, PA.datas.deISO(di.value), ctx.hoje);
+        if (novo === ctx.estado) { toast('Não foi possível: escolha uma data numa semana seguinte, onde este apto ainda não tenha compromisso.'); return; }
         m.fechar();
-        PA.ui.aplicar(PA.acoes.compromisso.passarAdiante(ctx.estado, c.uid, PA.datas.deISO(di.value), ctx.hoje), { msg: 'Passado para ' + fmt.data(PA.datas.deISO(di.value)) });
+        PA.ui.aplicar(novo, { msg: 'Passado para ' + fmt.data(PA.datas.deISO(di.value)) });
       } }, 'Passar adiante')]);
   }
 
@@ -112,7 +117,7 @@
 
     // ---- Aderência geral (últimas 8 semanas) ----
     const de = C.semanaDe(ctx.hoje) - 7 * 7;
-    const G = C.resumo(ctx.estado, ctx.resultado, { de, ate: C.semanaDe(ctx.hoje) + 7, empreiteira: fixa || undefined });
+    const G = C.resumo(ctx.estado, ctx.resultado, { de, ate: C.semanaDe(ctx.hoje), empreiteira: fixa || undefined });
     const semanas = []; for (let s = de; s <= C.semanaDe(ctx.hoje); s += 7) semanas.push(s);
     const tabela = h('div.tabela-wrap', h('table.tab.aderencia',
       h('thead', h('tr', h('th', 'Empreiteira'), semanas.map(s => h('th', PA.datas.fmtCurto(s))), h('th', 'Período'))),
@@ -126,7 +131,7 @@
       : h('p.mudo', 'Nenhum motivo registrado no período.'));
     el.appendChild(h('div.cartao', { style: { marginTop: '14px' } }, h('h2', 'Aderência por empreiteira', h('small', 'últimas 8 semanas · ≥ 80% verde · 60–79% âmbar · < 60% vermelho')), tabela));
     el.appendChild(h('div.grade-cartoes.g2', { style: { marginTop: '14px' } },
-      h('div.cartao', h('h2', 'Evolução da aderência', h('small', 'todas as empreiteiras')), h('div', { style: { height: '220px' } }, cv)),
+      h('div.cartao', h('h2', 'Evolução da aderência', h('small', fixa !== null ? fixa : 'todas as empreiteiras')), h('div', { style: { height: '220px' } }, cv)),
       h('div.cartao', h('h2', 'Por que não cumpriram', h('small', 'motivos no período')), ranking)));
     PA.ui.graficos.limpar();
     const serie = G.porSemana.filter(s => s.aderencia !== null);
