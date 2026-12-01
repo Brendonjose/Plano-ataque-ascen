@@ -77,8 +77,19 @@
       h('div.linha', { style: { marginTop: '10px' } }, nova, h('button.btn.peq', { onclick: () => nova.value.trim() && salvar('Categoria criada', l => { l.push({ nome: nova.value.trim(), empreiteira: '' }); }) }, icone('mais'), 'Incluir')),
       h('p.mudo.peq', { style: { marginTop: '8px' } }, 'Reprovas já registradas guardam o nome da categoria: renomear ou remover não apaga o histórico.'));
   }
+  function motivosComp(ctx) {
+    const lista = PA.modelo.motivosCompromisso.de(ctx.estado);
+    const salvar = (rot, fn) => mudar(ctx, rot, e => { const l = PA.modelo.motivosCompromisso.de(e).slice(); fn(l); e.motivosCompromisso = l; });
+    const novo = h('input', { placeholder: 'novo motivo', maxlength: 80 });
+    return h('div.cartao.motivos-compromisso', h('h2', 'Motivos de não cumprimento', h('small', 'usados nos compromissos semanais')),
+      h('div.tabela-wrap', h('table.tab', h('tbody', lista.map((m, i) => h('tr',
+        h('td', txt(m, v => v.trim() && salvar('Motivo renomeado', l => { l[i] = v.trim().slice(0, 80); }), { maxlength: 80 })),
+        h('td', h('button.btn.peq', { title: 'Remover', onclick: () => salvar('Motivo removido: ' + m, l => { l.splice(i, 1); }) }, icone('lixo')))))))),
+      h('div.linha', { style: { marginTop: '10px' } }, novo, h('button.btn.peq', { onclick: () => novo.value.trim() && salvar('Motivo criado', l => { l.push(novo.value.trim().slice(0, 80)); }) }, icone('mais'), 'Incluir')),
+      h('p.mudo.peq', { style: { marginTop: '8px' } }, 'Compromissos já justificados guardam o texto do motivo: renomear ou remover não apaga o histórico.'));
+  }
   function render(el, ctx) {
-    el.appendChild(h('div.pilha', h('div.grade-cartoes.g2', dados(ctx), parametros(ctx)), h('div.grade-cartoes.g2', empreiteiras(ctx), feriados(ctx)), categorias(ctx)));
+    el.appendChild(h('div.pilha', h('div.grade-cartoes.g2', dados(ctx), parametros(ctx)), h('div.grade-cartoes.g2', empreiteiras(ctx), feriados(ctx)), categorias(ctx), motivosComp(ctx)));
   }
   PA.ui.registrarTela('config', { titulo: 'Configurações e dados', menu: 'Config.', icone: 'config', perfis: ['admin'], render });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

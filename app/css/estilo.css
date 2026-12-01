@@ -255,3 +255,9 @@ table.quadro td.trc { color: var(--canc); }
 :root[data-tema="escuro"] .celula.ent-agendada { background: #1B2E4F; color: #9EC4F5; } :root[data-tema="escuro"] .celula.ent-sem { background: #173A24; color: #8FD39A; }
 :root[data-tema="escuro"] .celula.ent-apos { background: #2E5E33; color: #D6F2D8; }
 .btn.opcao-ok { border-color: var(--ok); color: var(--ok); font-weight: 700; } .btn.opcao-rep { border-color: var(--late); color: var(--late); font-weight: 700; }
+
+/* Compromissos: aderência por semana (≥ 80% verde, 60–79% âmbar, < 60% vermelho) */
+table.aderencia td.ad-bom { background: var(--ok-bg); color: var(--ok); font-weight: 600; }
+table.aderencia td.ad-medio { background: var(--and-bg); color: var(--and); font-weight: 600; }
+table.aderencia td.ad-ruim { background: var(--late-bg); color: var(--late); font-weight: 600; }
+table.compromissos td select { max-width: 170px; } table.compromissos td input { max-width: 140px; }

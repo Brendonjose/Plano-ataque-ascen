@@ -36,7 +36,35 @@
       const l = { codigo: String(valor.codigo === undefined ? '' : valor.codigo) };
       if (typeof valor.dataReal === 'number') l.dataReal = valor.dataReal;
       if (valor.obs) l.obs = String(valor.obs);
+      marcarConclusao(servicoId, l, e.lancamentos[servicoId][apto]);
       e.lancamentos[servicoId][apto] = l;
+    });
+  }
+  /** Código que conclui o serviço (mesma regra do motor de status). */
+  function codigoConcluido(servicoId, c) {
+    c = PA.modelo.norm(c);
+    if (servicoId === 'piso') return c === '1' || c === '2';
+    if (servicoId === 'rejunte') return c === '1' || c === '4';
+    return c === '1';
+  }
+  /** Anota o dia (real) em que o apto foi marcado concluído; preserva se já estava; apaga se deixou de estar. */
+  function marcarConclusao(servicoId, l, anterior) {
+    if (!codigoConcluido(servicoId, l.codigo)) { delete l.concluidoEm; return; }
+    const jaConcluido = anterior && codigoConcluido(servicoId, anterior.codigo);
+    if (!jaConcluido) l.concluidoEm = PA.datas.hojeSerial();
+    else if (typeof anterior.concluidoEm === 'number') l.concluidoEm = anterior.concluidoEm;
+    else delete l.concluidoEm; // concluído antes desta versão: não inventa a data
+  }
+  /** Mesmo código em vários aptos (modo seleção); mantém o resto de cada lançamento. */
+  function lancarVarios(estado, servicoId, aptos, valor) {
+    const s = PA.modelo.POR_ID[servicoId];
+    return alterar(estado, `${s.nome} · ${aptos.length} aptos`, e => {
+      for (const a of aptos) {
+        const anterior = e.lancamentos[servicoId][a];
+        const l = Object.assign({}, anterior, { codigo: String(valor.codigo) }, typeof valor.dataReal === 'number' ? { dataReal: valor.dataReal } : {}, valor.obs ? { obs: String(valor.obs) } : {});
+        marcarConclusao(servicoId, l, anterior);
+        e.lancamentos[servicoId][a] = l;
+      }
     });
   }
   /** Volta os aptos ao cálculo automático: apaga código e data real, mantém a observação. */
@@ -74,6 +102,8 @@
     // A planilha não tem vistorias nem categorias de reprova: mantém as do sistema.
     if (atual && (!e.vistorias || !e.vistorias.length)) e.vistorias = clone(atual.vistorias || []);
     if (atual && !e.categoriasReprova) e.categoriasReprova = atual.categoriasReprova ? clone(atual.categoriasReprova) : null;
+    if (atual && (!e.compromissos || !e.compromissos.length)) e.compromissos = clone(atual.compromissos || []);
+    if (atual && !e.motivosCompromisso) e.motivosCompromisso = atual.motivosCompromisso ? clone(atual.motivosCompromisso) : null;
     return { estado: e, backup };
   }
   function backupAtrasado(estado, hoje) {
@@ -125,8 +155,10 @@
     return v;
   }
   function lancEntrega(e, apto, codigo, data) {
-    const l = Object.assign({}, e.lancamentos.entrega[apto] || {}, { codigo });
+    const anterior = e.lancamentos.entrega[apto];
+    const l = Object.assign({}, anterior || {}, { codigo });
     if (typeof data === 'number' && codigo === '1') l.dataReal = data; else delete l.dataReal;
+    marcarConclusao('entrega', l, anterior);
     e.lancamentos.entrega[apto] = l;
   }
   // Limites para caber nas regras do servidor (motivos json 20000 bytes; descrição da pendência 2000).
@@ -187,5 +219,70 @@
       });
     }
   };
-  PA.acoes = { vistoria, limpar, alterar, desfazer, ultimoRotulo, lancar, backupJSON, restaurarJSON, importarPorCima, backupAtrasado, marcarBackup, registrarSemana, pendencia, manual };
+  // ---------- Compromissos semanais ----------
+  const LIM_C = { empreiteira: 120, motivo: 80, obs: 500 };
+  const chaveC = c => [c.semana, String(c.empreiteira).trim().toLowerCase(), c.servicoId, c.apto].join('|');
+  const novoUidC = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const vencido = (c, hoje) => hoje > c.dataCombinada;
+  const compromisso = {
+    /** Grava a lista da semana de uma empreiteira. Itens vencidos ficam como estão (não saem, não mudam de data). */
+    salvarLista(estado, d, hojeReal) {
+      const hoje = typeof hojeReal === 'number' ? hojeReal : PA.datas.hojeSerial();
+      const emp = corta(d.empreiteira, LIM_C.empreiteira).trim();
+      const rot = `Compromissos · ${emp} · semana ${PA.datas.fmtCurto(d.semana)}`;
+      return alterar(estado, rot, e => {
+        e.compromissos = e.compromissos || [];
+        const daLista = c => c.semana === d.semana && String(c.empreiteira).trim().toLowerCase() === emp.toLowerCase();
+        const atuais = {}; e.compromissos.filter(daLista).forEach(c => { atuais[chaveC(c)] = c; });
+        const manter = new Set();
+        for (const i of d.itens || []) {
+          if (typeof i.dataCombinada !== 'number' || !isFinite(i.dataCombinada)) continue;
+          const k = chaveC({ semana: d.semana, empreiteira: emp, servicoId: i.servicoId, apto: i.apto });
+          const c = atuais[k];
+          // Data combinada já passada não é aceita (travaria o item como não cumprido na hora).
+          if (c) { if (!vencido(c, hoje) && i.dataCombinada >= hoje) c.dataCombinada = i.dataCombinada; manter.add(c); continue; }
+          if (i.dataCombinada < hoje) continue;
+          const n = { uid: novoUidC(), semana: d.semana, empreiteira: emp, servicoId: i.servicoId, apto: i.apto,
+            dataRelatorio: typeof i.dataRelatorio === 'number' ? i.dataRelatorio : null, dataCombinada: i.dataCombinada, motivo: '', obs: '', origem: '' };
+          e.compromissos.push(n); manter.add(n);
+        }
+        e.compromissos = e.compromissos.filter(c => !daLista(c) || manter.has(c) || vencido(c, hoje));
+      });
+    },
+    justificar(estado, uid, motivo, obs) {
+      return alterar(estado, 'Motivo do compromisso', e => {
+        const c = (e.compromissos || []).find(x => x.uid === uid);
+        if (c) { c.motivo = corta(motivo, LIM_C.motivo); c.obs = corta(obs, LIM_C.obs); }
+      });
+    },
+    /** Passa um item não cumprido para a semana da nova data, guardando a data do relatório original. */
+    passarAdiante(estado, uid, novaData, hojeReal) {
+      const hoje = typeof hojeReal === 'number' ? hojeReal : PA.datas.hojeSerial();
+      const o = (estado.compromissos || []).find(x => x.uid === uid);
+      // Só item vencido, e para uma semana posterior à dele.
+      if (!o || !vencido(o, hoje) || typeof novaData !== 'number' || PA.motor.compromissos.semanaDe(novaData) <= o.semana) return estado;
+      const alvo = estado.compromissos.find(c => chaveC(c) === chaveC(Object.assign({}, o, { semana: PA.motor.compromissos.semanaDe(novaData) })));
+      if (alvo) return estado; // já existe compromisso deste apto na semana de destino: não reescreve
+      return alterar(estado, `Compromisso apto ${o.apto} → ${PA.datas.fmtCurto(novaData)}`, e => {
+        const semana = PA.motor.compromissos.semanaDe(novaData);
+        const k = chaveC(Object.assign({}, o, { semana }));
+        const ja = e.compromissos.find(c => chaveC(c) === k);
+        if (ja) { ja.dataCombinada = novaData; ja.origem = o.uid; return; }
+        e.compromissos.push({ uid: novoUidC(), semana, empreiteira: o.empreiteira, servicoId: o.servicoId, apto: o.apto,
+          dataRelatorio: o.dataRelatorio, dataCombinada: novaData, motivo: '', obs: '', origem: o.uid });
+      });
+    }
+  };
+  /** Quantos itens da lista seriam recusados por data combinada já passada (novos ou alterados). */
+  compromisso.salvarLista.recusados = (estado, d, hojeReal) => {
+    const hoje = typeof hojeReal === 'number' ? hojeReal : PA.datas.hojeSerial();
+    const emp = String(d.empreiteira || '').trim();
+    const atuais = (estado.compromissos || []).filter(c => c.semana === d.semana && String(c.empreiteira).trim().toLowerCase() === emp.toLowerCase());
+    return (d.itens || []).filter(i => {
+      if (typeof i.dataCombinada !== 'number' || i.dataCombinada >= hoje) return false;
+      const c = atuais.find(x => x.servicoId === i.servicoId && x.apto === i.apto);
+      return !c || (!vencido(c, hoje) && c.dataCombinada !== i.dataCombinada);
+    }).length;
+  };
+  PA.acoes = { lancarVarios, compromisso, vistoria, limpar, alterar, desfazer, ultimoRotulo, lancar, backupJSON, restaurarJSON, importarPorCima, backupAtrasado, marcarBackup, registrarSemana, pendencia, manual };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

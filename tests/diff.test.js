@@ -9,7 +9,7 @@ const tipos = ops => ops.map(o => o.tipo).sort();
 
 test('lançar e limpar geram uma operação de lançamento', () => {
   const e1 = PA.acoes.lancar(v6, 'portas', 193, { codigo: '1', obs: 'ok' });
-  assert.deepStrictEqual(PA.dados.diff(v6, e1), [{ tipo: 'lanc', servico: 'portas', apto: 193, valor: { codigo: '1', obs: 'ok' } }]);
+  assert.deepStrictEqual(PA.dados.diff(v6, e1), [{ tipo: 'lanc', servico: 'portas', apto: 193, valor: { codigo: '1', obs: 'ok', concluidoEm: PA.datas.hojeSerial() } }]);
   const e2 = PA.acoes.lancar(e1, 'portas', 193, null);
   assert.deepStrictEqual(PA.dados.diff(e1, e2), [{ tipo: 'lanc', servico: 'portas', apto: 193, valor: null }]);
 });

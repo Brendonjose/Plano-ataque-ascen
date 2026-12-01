@@ -92,3 +92,26 @@ test('vistoria reprovada vai e volta pelo servidor com pendências e categorias'
   assert.ok(e2.categoriasReprova.some(c => c.nome === 'Gesso'));
   assert.strictEqual(e2.lancamentos.entrega[154].codigo, 'and');
 });
+test('compromissos e concluidoEm vão e voltam pelo servidor', async () => {
+  const d = await adaptador('admin');
+  const e0 = await d.carregar();
+  let e1 = PA.acoes.compromisso.salvarLista(e0, { semana: 46356, empreiteira: 'Camargo', itens: [{ servicoId: 'loucas', apto: 24, dataRelatorio: 46358, dataCombinada: 46358 }, { servicoId: 'loucas', apto: 34, dataRelatorio: null, dataCombinada: 46360 }] }, 46356);
+  e1 = PA.acoes.compromisso.justificar(e1, e1.compromissos[0].uid, 'Falta de material', 'obs');
+  e1 = PA.acoes.lancar(e1, 'loucas', 24, { codigo: '1' });
+  e1 = PA.acoes.alterar(e1, 'mot', x => { x.motivosCompromisso = ['A', 'B']; });
+  const r = await d.gravar(PA.dados.diff(e0, e1));
+  assert.strictEqual(r.ok, true, JSON.stringify(r.falhas));
+  const e2 = await (await adaptador('empreiteira')).carregar();
+  const ord = l => l.slice().sort((a, b) => a.uid.localeCompare(b.uid));
+  assert.deepStrictEqual(ord(e2.compromissos), ord(e1.compromissos));
+  assert.strictEqual(e2.lancamentos.loucas[24].concluidoEm, e1.lancamentos.loucas[24].concluidoEm);
+  assert.deepStrictEqual(e2.motivosCompromisso, ['A', 'B']);
+});
+test('CP1-I4: mesma chave de compromisso criada em dois aparelhos vira conflito (não "sem permissão")', async () => {
+  const d = await adaptador('obra');
+  const base = { semana: 46363, empreiteira: 'Camargo', servicoId: 'loucas', apto: 44, dataRelatorio: null, dataCombinada: 46365, motivo: '', obs: '', origem: '' };
+  const r1 = await d.gravar([{ tipo: 'compromisso', uid: 'dupA', valor: Object.assign({ uid: 'dupA' }, base) }]);
+  assert.strictEqual(r1.ok, true, JSON.stringify(r1.falhas));
+  const r2 = await d.gravar([{ tipo: 'compromisso', uid: 'dupB', valor: Object.assign({ uid: 'dupB' }, base, { empreiteira: 'camargo' }) }]);
+  assert.deepStrictEqual([r2.ok, r2.falhas[0].motivo], [false, 'conflito']);
+});

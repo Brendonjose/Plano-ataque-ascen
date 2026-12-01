@@ -64,5 +64,13 @@
         { label: '% realizado (registrado)', data: semanas.map(s => s.realizado), borderColor: c.s2, backgroundColor: c.s2, borderWidth: 2, pointRadius: 4, pointHoverRadius: 6, spanGaps: false, tension: .25 }
       ] } });
   }
-  PA.ui.graficos = { limpar, status, pctBarras, duasBarras, evolucao, cores };
+  /** Aderência semanal aos compromissos (0–100%). */
+  function aderencia(canvas, semanas) {
+    const c = cores();
+    return criar(canvas, { tipo: 'line', legenda: false, y: { max: 1, ticks: { callback: pctFmt } },
+      tooltip: { label: ctx => ' ' + pctFmt(ctx.parsed.y) },
+      data: { labels: semanas.map(s => PA.datas.fmtCurto(s.semana)), datasets: [{ label: 'Aderência', data: semanas.map(s => s.aderencia), borderColor: c.s1, backgroundColor: c.s1,
+        borderWidth: 2, pointRadius: 4, pointHoverRadius: 6, tension: 0.2 }] } });
+  }
+  PA.ui.graficos = { aderencia, limpar, status, pctBarras, duasBarras, evolucao, cores };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

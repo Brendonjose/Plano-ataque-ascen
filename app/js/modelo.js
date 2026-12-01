@@ -71,6 +71,8 @@
       retratoBase: {}, // aptos concluídos na data-base (BASE!W), por serviço
       vistorias: [], // vistorias do cliente na entrega
       categoriasReprova: null, // null = lista padrão (categoriasPadrao)
+      compromissos: [], // compromissos semanais com as empreiteiras
+      motivosCompromisso: null, // null = lista padrão
       pendencias: [],
       historico: [],
       meta: { ultimoBackup: null, pilhaDesfazer: [], importadoEm: null, origem: null }

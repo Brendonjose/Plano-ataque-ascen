@@ -58,11 +58,7 @@
       if (codigo === null) e = PA.acoes.limpar(e, servicoId, aptos);
       else if (unico) e = PA.acoes.lancar(e, servicoId, aptos[0], { codigo, ...ex });
       else {
-        e = PA.acoes.alterar(e, `${s.nome} · ${aptos.length} aptos`, novo => {
-          for (const a of aptos) {
-            novo.lancamentos[servicoId][a] = Object.assign({}, novo.lancamentos[servicoId][a], { codigo }, ex.dataReal ? { dataReal: ex.dataReal } : {}, ex.obs ? { obs: ex.obs } : {});
-          }
-        });
+        e = PA.acoes.lancarVarios(e, servicoId, aptos, { codigo, dataReal: ex.dataReal || undefined, obs: ex.obs });
         ctx.ui.selecao = new Set();
         ctx.ui.modoSelecao = false;
       }
