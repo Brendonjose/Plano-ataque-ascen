@@ -39,7 +39,7 @@ test('menu por perfil', { timeout: 90000 }, async () => {
   }
   const obra = await entrar('obra@teste.local');
   const mo = await menu(obra.page);
-  assert.ok(mo.includes('Lançar') && mo.includes('Alterações') && !mo.includes('Usuários') && !mo.includes('Config.'), mo.join(','));
+  assert.ok(mo.includes('Torre') && !mo.includes('Lançar') && mo.includes('Alterações') && !mo.includes('Usuários') && !mo.includes('Config.'), mo.join(','));
   await obra.context.close();
   const adm = await entrar('admin@teste.local');
   const ma = await menu(adm.page);

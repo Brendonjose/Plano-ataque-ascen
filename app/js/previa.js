@@ -17,5 +17,5 @@
     a.carregar = function () { return carregar.call(a) || JSON.parse(JSON.stringify(root.PA_PREVIA)); };
     return a;
   };
-  if (!location.hash) location.hash = '#torre';
+  if (!location.hash) location.hash = '#lancar';
 })(typeof globalThis !== 'undefined' ? globalThis : this);

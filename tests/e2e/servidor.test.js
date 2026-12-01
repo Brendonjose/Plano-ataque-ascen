@@ -46,14 +46,18 @@ test('admin importa a v6 uma vez; obra lança e a diretoria vê ao vivo', { time
   await adm.page.click('.modal button.prim');
   await adm.page.waitForSelector('.servicos-fita', { timeout: 30000 });
   const dir = await entrar('diretoria');
-  await dir.page.waitForSelector('.torre'); // diretoria abre na Torre (v3)
+  await dir.page.waitForSelector('.torre .celula'); // diretoria abre na Torre (só consulta)
   const obra = await entrar('obra');
   await tela(obra, '.servicos-fita');
   assert.notStrictEqual(await status(dir.page, 4, 193), 'Concluído');
   await lancar(obra.page, 'Portas', 193, 'Concluído');
   assert.ok(await esperar(async () => (await status(dir.page, 4, 193)) === 'Concluído'), 'diretoria viu ao vivo');
-  // Diretoria: sem tela de lançamento e a API recusa.
-  assert.strictEqual(await dir.page.locator('.lateral nav a:has-text("Lançar")').count(), 0);
+  // Diretoria: vê a Torre sem opção de lançar (sem "Marcar vários"; o apto abre só a situação) e a API recusa.
+  assert.strictEqual(await dir.page.locator('button:has-text("Marcar vários")').count(), 0);
+  await dir.page.click('.torre .celula[data-apto="194"]');
+  await dir.page.waitForSelector('.modal .info-grade');
+  assert.strictEqual(await dir.page.locator('.modal button:has-text("Salvar")').count(), 0);
+  await dir.page.keyboard.press('Escape');
   const r = await dir.page.evaluate(() => PA.ui.ctx.dados.gravar([{ tipo: 'lanc', servico: 'portas', apto: 194, valor: { codigo: '1' } }]));
   assert.deepStrictEqual([r.ok, r.falhas[0].motivo], [false, 'permissao']);
   assert.deepStrictEqual(adm.erros.concat(dir.erros, obra.erros), []);

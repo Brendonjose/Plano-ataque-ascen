@@ -92,7 +92,7 @@
   function grade(ctx, servicoId) {
     const s = M.POR_ID[servicoId], res = ctx.resultado;
     const sel = ctx.ui.selecao || new Set();
-    const g = h('div.grade-aptos', { role: 'grid', 'aria-label': 'Apartamentos de ' + s.nome },
+    const g = h('div.grade-aptos.torre', { role: 'grid', 'aria-label': 'Apartamentos de ' + s.nome },
       h('div.cab', 'Pav.'), [1, 2, 3, 4].map(f => h('div.cab', 'Final ' + f)));
     for (let pav = 27; pav >= 1; pav--) {
       g.appendChild(h('div.pav', pav + 'º'));
@@ -145,7 +145,7 @@
       linha('Limite Finais 3-4 · obra', fmt.data(L.limite.f34) + ' · ' + fmt.data(L.limite.obra)),
       h('div.item', h('span.mudo', 'Pior folga'), folgaEl(L.piorFolga)),
       linha('Equipe atual → necessária', fmt.num(L.equipe) + ' → ' + fmt.num(L.moTodas)),
-      h('p.mudo.peq', { style: { marginTop: '10px' } }, 'Toque num apartamento para lançar. "ok" e "bloqueado" são calculados sozinhos a partir dos serviços anteriores.'));
+      h('p.mudo.peq', { style: { marginTop: '10px' } }, PA.ui.pode('lancar') ? 'Toque num apartamento para lançar. "ok" e "bloqueado" são calculados sozinhos a partir dos serviços anteriores.' : 'Toque num apartamento para ver os detalhes.'));
   }
 
   function porApartamento(ctx) {
@@ -175,18 +175,50 @@
       escolha);
   }
 
+  /** Modo Entrega: grade da vistoria do cliente + resumo das entregas. */
+  function porEntrega(ctx) {
+    const res = ctx.resultado;
+    const T = PA.motor.torre(res, { modo: 'entrega' }, ctx.estado);
+    const g = h('div.grade-aptos.torre', { role: 'grid', 'aria-label': 'Entrega dos apartamentos' }, h('div.cab', 'Pav.'), [1, 2, 3, 4].map(f => h('div.cab', 'Final ' + f)));
+    for (let pav = 27; pav >= 1; pav--) {
+      g.appendChild(h('div.pav', pav + 'º'));
+      for (let f = 1; f <= 4; f++) {
+        if (pav > 20 && f > 2) { g.appendChild(h('div.vazio-celula')); continue; }
+        const apto = pav * 10 + f, c = T.celulas[apto];
+        const nPend = (res.pendencias.abertasPorApto || {})[apto] || 0;
+        g.appendChild(h('button.celula.' + c.classe.split(' ').join('.'), { 'data-apto': apto, title: `Apto ${apto} · ${c.sub}${nPend ? ' · ' + nPend + ' pendência(s)' : ''}`, onclick: () => PA.ui.abrirVistoria(ctx, apto) },
+          String(apto), h('small', c.sub), nPend ? h('span.tag', '⚠') : null));
+      }
+    }
+    const l = (cls, t) => h('span', h('i', { class: 'celula ' + cls, style: { minHeight: '14px', display: 'inline-block', padding: 0 } }), t);
+    const leg = h('div.legenda', l('ent-primeira', 'Aprovado de primeira'), l('ent-apos', 'Aprovado após reprova'), l('ent-reprovado', 'Reprovado · aguarda nova vistoria'), l('ent-agendada', 'Vistoria agendada'), l('ent-sem', 'Entregue (sem vistoria registrada)'), l('lib', 'Liberado para vistoria'), l('blq', 'Ainda não liberado'), l('canc', 'Fora do escopo'));
+    const E = PA.motor.entregas(ctx.estado, res, {});
+    const linha = (r, v) => h('div.item', h('span.mudo', r), h('b', v));
+    const resumo = h('div.cartao.resumo-servico', h('h2', 'Entrega ao cliente'),
+      linha('Entregues', E.entregues + ' de ' + E.noEscopo),
+      linha('Aprovados de primeira', E.dePrimeira), linha('Aprovados após reprova', E.aposReprova),
+      linha('Reprovados aguardando nova vistoria', E.reprovadosAguardando), linha('Vistorias agendadas', E.agendadas),
+      linha('Vistorias atrasadas', E.atrasadas.length), linha('Término projetado', fmt.dataOu(res.cron.porOrdem[12].termTodas, 'concluído')),
+      h('p.mudo.peq', { style: { marginTop: '10px' } }, PA.ui.pode('lancar') ? 'Toque num apartamento para agendar, aprovar ou reprovar a vistoria.' : 'Toque num apartamento para ver o histórico de vistorias.'));
+    return h('div.lancar-layout', h('div.cartao', g, h('div', { style: { marginTop: '14px' } }, leg)), resumo);
+  }
+
   function render(el, ctx) {
     const res = ctx.resultado;
-    const modo = ctx.ui.modoLancar || lerPref('pa.modoLancar', 'servico');
+    let modo = ctx.ui.modoLancar || lerPref('pa.modoLancar', 'servico');
+    if (!['servico', 'apto', 'entrega'].includes(modo)) modo = 'servico';
     let servicoId = ctx.ui.servico || lerPref('pa.servico', 'portas');
     if (!M.POR_ID[servicoId]) servicoId = 'portas';
-    const trocaModo = h('div.seg', { role: 'tablist' },
-      h('button' + (modo === 'servico' ? '.ativo' : ''), { onclick: () => { ctx.ui.modoLancar = 'servico'; gravarPref('pa.modoLancar', 'servico'); PA.ui.desenhar(); } }, 'Por serviço'),
-      h('button' + (modo === 'apto' ? '.ativo' : ''), { onclick: () => { ctx.ui.modoLancar = 'apto'; gravarPref('pa.modoLancar', 'apto'); PA.ui.desenhar(); } }, 'Por apartamento'));
+    const trocar = m => { ctx.ui.modoLancar = m; gravarPref('pa.modoLancar', m); PA.ui.desenhar(); };
+    const trocaModo = h('div.seg', { role: 'tablist' }, [['servico', 'Por serviço'], ['apto', 'Por apartamento'], ['entrega', 'Entrega']]
+      .map(([k, t]) => h('button' + (modo === k ? '.ativo' : ''), { onclick: () => trocar(k) }, t)));
     const k = res.cron;
+    const gargalo = PA.motor.limitacao(res).gargalo;
     el.appendChild(h('div.linha', { style: { marginBottom: '14px', justifyContent: 'space-between' } }, trocaModo,
-      h('div.linha.peq.mudo', 'Obra: término projetado ', h('b', fmt.dataOu(k.obra.termino, 'concluída')), ' · meta ', fmt.data(k.obra.meta), ' · folga ', folgaEl(k.obra.folga))));
+      h('div.linha.peq.mudo', 'Obra: término projetado ', h('b', fmt.dataOu(k.obra.termino, 'concluída')), ' · meta ', fmt.data(k.obra.meta), ' · folga ', folgaEl(k.obra.folga),
+        gargalo ? h('span.gargalo', { title: 'Reforçar este serviço é o que antecipa a entrega da obra' }, ' · gargalo: ', h('b', gargalo.servico), ` (equipe ${fmt.num(gargalo.equipe)} → ${fmt.num(gargalo.necessaria)})`) : null)));
     if (modo === 'apto') { el.appendChild(porApartamento(ctx)); return; }
+    if (modo === 'entrega') { el.appendChild(porEntrega(ctx)); return; }
     const fita = h('div.servicos-fita', { role: 'tablist', 'aria-label': 'Serviços' }, M.SERVICOS.map(s => {
       const p = pctServico(res, s.ordem);
       return h('button.servico-chip' + (s.id === servicoId ? '.ativo' : ''), { role: 'tab', 'aria-selected': s.id === servicoId ? 'true' : 'false', onclick: () => { ctx.ui.servico = s.id; ctx.ui.selecao = new Set(); gravarPref('pa.servico', s.id); PA.ui.desenhar(); } },
@@ -194,13 +226,14 @@
     }));
     el.appendChild(fita);
     const sel = ctx.ui.selecao || new Set();
-    const barraSel = h('div.linha', { style: { margin: '14px 0 10px' } },
+    if (!PA.ui.pode('lancar')) ctx.ui.modoSelecao = false;
+    const barraSel = PA.ui.pode('lancar') ? h('div.linha', { style: { margin: '14px 0 10px' } },
       h('button.btn.peq' + (ctx.ui.modoSelecao ? '.teal' : ''), { onclick: () => { ctx.ui.modoSelecao = !ctx.ui.modoSelecao; ctx.ui.selecao = new Set(); PA.ui.desenhar(); } }, icone('multi'), ctx.ui.modoSelecao ? 'Sair da seleção' : 'Marcar vários'),
       ctx.ui.modoSelecao ? h('span.mudo.peq', sel.size ? sel.size + ' selecionado(s)' : 'Toque nos aptos para selecionar') : null,
-      ctx.ui.modoSelecao && sel.size ? h('button.btn.peq.prim', { onclick: () => abrirLancamento(ctx, servicoId, [...sel].sort((a, b) => a - b)) }, 'Lançar nos selecionados') : null);
+      ctx.ui.modoSelecao && sel.size ? h('button.btn.peq.prim', { onclick: () => abrirLancamento(ctx, servicoId, [...sel].sort((a, b) => a - b)) }, 'Lançar nos selecionados') : null) : null;
     el.appendChild(h('div.lancar-layout', h('div.cartao', barraSel, grade(ctx, servicoId), h('div', { style: { marginTop: '14px' } }, legenda())), resumoServico(ctx, servicoId)));
   }
 
-  PA.ui.registrarTela('lancar', { titulo: 'Lançar avanço', menu: 'Lançar', icone: 'lancar', perfis: ['admin', 'obra'], render });
+  PA.ui.registrarTela('lancar', { titulo: 'Torre', menu: 'Torre', icone: 'quadros', render });
   PA.ui.abrirLancamento = abrirLancamento;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

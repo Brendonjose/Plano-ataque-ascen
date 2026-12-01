@@ -114,10 +114,17 @@ Antes de instalar uma versão nova:
 1. **Faça um backup dos dados agora:** painel técnico `https://SEUSITE/_/` → **Settings → Backups → Initialize new backup**. Baixe o arquivo para o seu computador.
 2. Atualize normalmente (seção "Atualizar o sistema").
 
-Se não gostar da versão nova, volte para a anterior. A versão 2 está guardada na branch `backup/v2-estavel`. Rode na EC2, um comando de cada vez:
+Se não gostar da versão nova, volte para a anterior. Versões guardadas:
+
+| Branch | O que tem |
+|---|---|
+| `backup/v3-estavel` | v3 com Torre e Lançar separados (antes da tela única) |
+| `backup/v2-estavel` | v2, sem Torre, vistorias, Entregas e Reprovas |
+
+Rode na EC2, um comando de cada vez (troque o nome da branch se quiser a v2):
 
 ```bash
-cd /opt/plano-ataque-repo && sudo git fetch origin && sudo git checkout backup/v2-estavel
+cd /opt/plano-ataque-repo && sudo git fetch origin && sudo git checkout backup/v3-estavel
 ```
 
 ```bash
