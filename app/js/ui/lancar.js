@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   const PA = root.PA;
-  const { h, icone, modal, fmt, classeItem, rotuloItem, pillStatus, folgaEl } = PA.ui;
+  const { h, icone, modal, fmt, toast, classeItem, rotuloItem, pillStatus, folgaEl } = PA.ui;
   const M = PA.modelo;
 
   function opcoesDe(servicoId, estado) {
@@ -52,36 +52,70 @@
     const obsIn = h('textarea', { placeholder: 'Ex.: trava de frente, falta de mão de obra…' }, lanc.obs || '');
     const extras = () => ({ dataReal: dataIn.value ? PA.datas.deISO(dataIn.value) : undefined, obs: obsIn.value.trim() || undefined });
     let m;
-    const aplicarCodigo = codigo => {
+    const aplicarCodigo = (codigo, datas) => {
       let e = ctx.estado;
-      const ex = extras();
-      if (codigo === null) e = PA.acoes.limpar(e, servicoId, aptos);
-      else if (unico) e = PA.acoes.lancar(e, servicoId, aptos[0], { codigo, ...ex });
-      else {
-        e = PA.acoes.lancarVarios(e, servicoId, aptos, { codigo, dataReal: ex.dataReal || undefined, obs: ex.obs });
-        ctx.ui.selecao = new Set();
-        ctx.ui.modoSelecao = false;
-      }
+      const ex = Object.assign(extras(), datas || {});
+      try {
+        if (codigo === null) e = PA.acoes.limpar(e, servicoId, aptos);
+        else if (unico) e = PA.acoes.lancar(e, servicoId, aptos[0], { codigo, ...ex });
+        else e = PA.acoes.lancarVarios(e, servicoId, aptos, { codigo, dataReal: ex.dataReal, dataInicio: ex.dataInicio, obs: ex.obs });
+      } catch (err) { toast(err.message); return; }
+      if (!unico) { ctx.ui.selecao = new Set(); ctx.ui.modoSelecao = false; }
       m.fechar();
       PA.ui.aplicar(e, { msg: unico ? `Apto ${aptos[0]} · ${s.nome}: ${codigo === null ? 'automático' : (opcoesDe(servicoId, ctx.estado).find(o => o.codigo === codigo) || {}).rotulo}` : `${aptos.length} aptos atualizados em ${s.nome}` });
     };
+    // Passo de data: concluir pede a data da conclusão; em andamento pergunta quando começou.
+    const passo = h('div.passo-data.pilha.oculto', { style: { gap: '10px', borderTop: '1px solid var(--line)', paddingTop: '10px' } });
+    const hojeISO = PA.datas.paraISO(PA.datas.hojeSerial());
+    const pedirData = o => {
+      const concl = PA.acoes.codigoConcluido(servicoId, o.codigo);
+      if (!concl && PA.modelo.norm(o.codigo) !== 'and') { aplicarCodigo(o.codigo); return; }
+      passo.innerHTML = '';
+      passo.classList.remove('oculto');
+      opcoes.classList.add('oculto');
+      if (concl) {
+        const di = h('input', { type: 'date', max: hojeISO, value: typeof lanc.dataReal === 'number' ? PA.datas.paraISO(lanc.dataReal) : (dataIn.value || hojeISO) });
+        passo.appendChild(h('div', h('b', o.rotulo)));
+        passo.appendChild(h('label.campo', 'Data da conclusão', di));
+        passo.appendChild(h('div.linha', h('button.btn.prim', { onclick: () => {
+          if (!di.value) { toast('Informe a data da conclusão.'); return; }
+          aplicarCodigo(o.codigo, { dataReal: PA.datas.deISO(di.value) });
+        } }, 'Confirmar'), h('button.btn', { onclick: () => { passo.classList.add('oculto'); opcoes.classList.remove('oculto'); } }, 'Voltar')));
+      } else {
+        const ja = unico && typeof lanc.dataInicio === 'number' ? lanc.dataInicio : null;
+        const di = h('input', { type: 'date', max: hojeISO, value: ja !== null ? PA.datas.paraISO(ja) : hojeISO, disabled: true });
+        const rHoje = h('input', { type: 'radio', name: 'inicio', checked: ja === null, onchange: () => { di.disabled = true; di.value = hojeISO; } });
+        const rOutra = h('input', { type: 'radio', name: 'inicio', checked: ja !== null, onchange: () => { di.disabled = false; } });
+        if (ja !== null) di.disabled = false;
+        passo.appendChild(h('div', h('b', o.rotulo), h('div.mudo.peq', aptos.length > 1 ? 'Quem já tinha data de início mantém a sua.' : 'Quando o serviço começou neste apto?')));
+        passo.appendChild(h('div.linha', h('label', rHoje, ' Começou hoje'), h('label', rOutra, ' Outra data')));
+        passo.appendChild(di);
+        passo.appendChild(h('div.linha', h('button.btn.prim', { onclick: () => {
+          if (!di.value) { toast('Informe a data de início.'); return; }
+          aplicarCodigo(o.codigo, { dataInicio: PA.datas.deISO(di.value) });
+        } }, 'Confirmar'), h('button.btn', { onclick: () => { passo.classList.add('oculto'); opcoes.classList.remove('oculto'); } }, 'Voltar')));
+      }
+    };
     const atual = unico ? PA.modelo.norm(lanc.codigo) : null;
     const opcoes = h('div.opcoes', opcoesDe(servicoId, ctx.estado).map(o =>
-      h('button.opcao' + (atual === o.codigo ? '.atual' : ''), { onclick: () => aplicarCodigo(o.codigo) }, h('i', { style: { background: o.cor } }), o.rotulo)),
+      h('button.opcao' + (atual === o.codigo ? '.atual' : ''), { onclick: () => pedirData(o) }, h('i', { style: { background: o.cor } }), o.rotulo)),
       h('button.opcao' + (unico && !lanc.codigo ? '.atual' : ''), { onclick: () => aplicarCodigo(null), title: 'Volta ao cálculo automático (ok / bloqueado)' }, h('i', { style: { background: 'transparent', border: '2px solid var(--line-2)' } }), servicoId === 'piso' || servicoId === 'pintura1' ? 'Limpar (não iniciado)' : 'Automático (liberado/bloqueado)'));
     const info = unico ? h('div.info-grade',
       h('div', h('b', 'Situação'), pillStatus(it)), h('div', h('b', 'Detalhe'), it.detalhe),
       h('div', h('b', 'Data-limite'), fmt.data(it.limite)), h('div', h('b', 'Previsto'), fmt.dataOu(it.terminoPrevisto, it.status === 'Concluído' ? 'concluído' : '—')),
       h('div', h('b', 'Data necessária'), fmt.dataOu(it.dataNecessaria)), h('div', h('b', 'Empreiteira'), it.empreiteira)) : h('p.mudo', 'A opção escolhida vale para os ' + aptos.length + ' aptos selecionados: ' + aptos.join(', ') + '.');
     m = modal(h('div', h('h3', unico ? `Apto ${aptos[0]} · ${s.nome}` : `${aptos.length} aptos · ${s.nome}`), h('div.mudo.peq', unico ? `Pavimento ${M.APTO_POR_NUM[aptos[0]].pav} · Final ${M.APTO_POR_NUM[aptos[0]].final}` : 'Lançamento em lote')),
-      [info, h('div.mudo.peq', 'Toque na opção para lançar:'), opcoes,
-        h('details', unico && (lanc.obs || lanc.dataReal) ? { open: true } : {}, h('summary.peq', 'Data de conclusão e observação (opcional)'),
+      [info, h('div.mudo.peq', 'Toque na opção para lançar:'), opcoes, passo,
+        h('details', unico && (lanc.obs || lanc.dataReal) ? { open: true } : {}, h('summary.peq', 'Corrigir data de conclusão e observação'),
           h('div.pilha', { style: { marginTop: '10px', gap: '10px' } },
             h('label.campo', 'Data real de conclusão', h('div.linha', dataIn, h('button.btn.peq', { type: 'button', onclick: () => { dataIn.value = PA.datas.paraISO(PA.datas.hojeSerial()); } }, 'Hoje'))),
             h('label.campo', 'Observação / justificativa', obsIn),
             unico ? h('button.btn.peq', { onclick: () => {
-              const ex = extras(); m.fechar();
-              PA.ui.aplicar(PA.acoes.lancar(ctx.estado, servicoId, aptos[0], (lanc.codigo || ex.obs || ex.dataReal) ? { codigo: lanc.codigo || '', ...ex } : null), { msg: 'Data e observação salvas' });
+              const ex = extras();
+              let novo;
+              try { novo = PA.acoes.lancar(ctx.estado, servicoId, aptos[0], (lanc.codigo || ex.obs || ex.dataReal) ? { codigo: lanc.codigo || '', ...ex } : null); } catch (err) { toast(err.message); return; }
+              m.fechar();
+              PA.ui.aplicar(novo, { msg: 'Data e observação salvas' });
             } }, 'Salvar só data e observação') : null))]);
   }
 

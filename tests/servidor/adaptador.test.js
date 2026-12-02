@@ -115,3 +115,13 @@ test('CP1-I4: mesma chave de compromisso criada em dois aparelhos vira conflito 
   const r2 = await d.gravar([{ tipo: 'compromisso', uid: 'dupB', valor: Object.assign({ uid: 'dupB' }, base, { empreiteira: 'camargo' }) }]);
   assert.deepStrictEqual([r2.ok, r2.falhas[0].motivo], [false, 'conflito']);
 });
+test('dataInicio vai e volta pelo servidor', async () => {
+  const d = await adaptador('obra');
+  const e0 = await d.carregar();
+  const e1 = PA.acoes.lancar(e0, 'portas', 104, { codigo: 'and', dataInicio: PA.datas.hojeSerial() - 2 });
+  const r = await d.gravar(PA.dados.diff(e0, e1));
+  assert.strictEqual(r.ok, true, JSON.stringify(r.falhas));
+  const e2 = await (await adaptador('diretoria')).carregar();
+  assert.strictEqual(e2.lancamentos.portas[104].dataInicio, PA.datas.hojeSerial() - 2);
+  assert.deepStrictEqual(PA.dados.diff(e1, e2).filter(o => o.tipo === 'lanc'), []);
+});

@@ -28,18 +28,6 @@
   }
   function ultimoRotulo(estado) { const p = estado.meta.pilhaDesfazer || []; return p.length ? p[p.length - 1].rotulo : null; }
 
-  /** Lança (ou limpa, com valor null) o código de um serviço num apto. */
-  function lancar(estado, servicoId, apto, valor) {
-    const s = PA.modelo.POR_ID[servicoId];
-    return alterar(estado, `${s.nome} · apto ${apto}`, e => {
-      if (!valor) { delete e.lancamentos[servicoId][apto]; return; }
-      const l = { codigo: String(valor.codigo === undefined ? '' : valor.codigo) };
-      if (typeof valor.dataReal === 'number') l.dataReal = valor.dataReal;
-      if (valor.obs) l.obs = String(valor.obs);
-      marcarConclusao(servicoId, l, e.lancamentos[servicoId][apto]);
-      e.lancamentos[servicoId][apto] = l;
-    });
-  }
   /** Código que conclui o serviço (mesma regra do motor de status). */
   function codigoConcluido(servicoId, c) {
     c = PA.modelo.norm(c);
@@ -55,13 +43,61 @@
     else if (typeof anterior.concluidoEm === 'number') l.concluidoEm = anterior.concluidoEm;
     else delete l.concluidoEm; // concluído antes desta versão: não inventa a data
   }
-  /** Mesmo código em vários aptos (modo seleção); mantém o resto de cada lançamento. */
+  const num = v => typeof v === 'number' && isFinite(v);
+  /** Regras de data do lançamento. Devolve a mensagem do problema ou null. (A tela exige a data ao concluir.) */
+  function validarDatas(servicoId, valor, anterior, hojeReal) {
+    const hoje = num(hojeReal) ? hojeReal : PA.datas.hojeSerial();
+    if (!valor) return null;
+    const fmt = PA.datas.fmt;
+    if (num(valor.dataInicio) && valor.dataInicio > hoje) return 'A data de início não pode ser futura.';
+    if (codigoConcluido(servicoId, valor.codigo)) {
+      if (!num(valor.dataReal)) return 'Informe a data da conclusão.';
+      if (valor.dataReal > hoje) return 'A data da conclusão não pode ser futura.';
+      const ini = num(valor.dataInicio) ? valor.dataInicio : (anterior && num(anterior.dataInicio) ? anterior.dataInicio : null);
+      if (ini !== null && valor.dataReal < ini) return `A conclusão (${fmt(valor.dataReal)}) não pode ser antes do início (${fmt(ini)}).`;
+    } else if (num(valor.dataReal) && valor.dataReal > hoje) return 'A data não pode ser futura.';
+    return null;
+  }
+  /** Valida só o que foi informado: concluir sem data passa (importação, telas antigas); a tela nova sempre manda a data. */
+  function checarDatas(servicoId, valor, anterior) {
+    if (!valor) return;
+    const v = codigoConcluido(servicoId, valor.codigo) && !num(valor.dataReal) ? Object.assign({}, valor, { dataReal: PA.datas.hojeSerial() }) : valor;
+    const msg = validarDatas(servicoId, v, anterior);
+    if (msg) throw new Error(msg);
+  }
+  /** Data de início: em andamento = informada, senão a anterior, senão hoje; concluído preserva a anterior. */
+  function marcarInicio(servicoId, l, anterior, informada) {
+    const ant = anterior && num(anterior.dataInicio) ? anterior.dataInicio : null;
+    if (PA.modelo.norm(l.codigo) === 'and') l.dataInicio = ant !== null ? ant : (num(informada) ? informada : PA.datas.hojeSerial());
+    else if (codigoConcluido(servicoId, l.codigo) && (ant !== null || num(informada))) l.dataInicio = ant !== null ? ant : informada;
+    else delete l.dataInicio;
+  }
+  /** Lança (ou limpa, com valor null) o código de um serviço num apto. */
+  function lancar(estado, servicoId, apto, valor) {
+    const s = PA.modelo.POR_ID[servicoId];
+    checarDatas(servicoId, valor, estado.lancamentos[servicoId][apto]);
+    return alterar(estado, `${s.nome} · apto ${apto}`, e => {
+      if (!valor) { delete e.lancamentos[servicoId][apto]; return; }
+      const anterior = e.lancamentos[servicoId][apto];
+      const l = { codigo: String(valor.codigo === undefined ? '' : valor.codigo) };
+      if (num(valor.dataReal)) l.dataReal = valor.dataReal;
+      if (valor.obs) l.obs = String(valor.obs);
+      // Em andamento informado de novo com outra data: vale a nova.
+      marcarInicio(servicoId, l, num(valor.dataInicio) && PA.modelo.norm(l.codigo) === 'and' ? null : anterior, valor.dataInicio);
+      marcarConclusao(servicoId, l, anterior);
+      e.lancamentos[servicoId][apto] = l;
+    });
+  }
+  /** Mesmo código em vários aptos (modo seleção); mantém o resto de cada lançamento e a data de início de quem já tinha. */
   function lancarVarios(estado, servicoId, aptos, valor) {
     const s = PA.modelo.POR_ID[servicoId];
+    for (const a of aptos) checarDatas(servicoId, valor, estado.lancamentos[servicoId][a]);
     return alterar(estado, `${s.nome} · ${aptos.length} aptos`, e => {
       for (const a of aptos) {
         const anterior = e.lancamentos[servicoId][a];
-        const l = Object.assign({}, anterior, { codigo: String(valor.codigo) }, typeof valor.dataReal === 'number' ? { dataReal: valor.dataReal } : {}, valor.obs ? { obs: String(valor.obs) } : {});
+        const l = Object.assign({}, anterior, { codigo: String(valor.codigo) }, num(valor.dataReal) ? { dataReal: valor.dataReal } : {}, valor.obs ? { obs: String(valor.obs) } : {});
+        if (!codigoConcluido(servicoId, l.codigo) && !num(valor.dataReal)) delete l.dataReal;
+        marcarInicio(servicoId, l, anterior, valor.dataInicio);
         marcarConclusao(servicoId, l, anterior);
         e.lancamentos[servicoId][a] = l;
       }
@@ -284,5 +320,5 @@
       return !c || (!vencido(c, hoje) && c.dataCombinada !== i.dataCombinada);
     }).length;
   };
-  PA.acoes = { lancarVarios, compromisso, vistoria, limpar, alterar, desfazer, ultimoRotulo, lancar, backupJSON, restaurarJSON, importarPorCima, backupAtrasado, marcarBackup, registrarSemana, pendencia, manual };
+  PA.acoes = { codigoConcluido, validarDatas, lancarVarios, compromisso, vistoria, limpar, alterar, desfazer, ultimoRotulo, lancar, backupJSON, restaurarJSON, importarPorCima, backupAtrasado, marcarBackup, registrarSemana, pendencia, manual };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

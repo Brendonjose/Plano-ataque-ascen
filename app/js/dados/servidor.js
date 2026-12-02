@@ -11,7 +11,7 @@
     const ids = PA.dados.ids;
     if (op.tipo === 'lanc') {
       const v = op.valor;
-      return { colecao: 'lancamentos', id: ids.lanc(op.servico, op.apto), dados: v && { servico: op.servico, apto: op.apto, codigo: v.codigo || '', data_real: typeof v.dataReal === 'number' ? v.dataReal : 0, obs: v.obs || '', concluido_em: typeof v.concluidoEm === 'number' ? v.concluidoEm : 0 } };
+      return { colecao: 'lancamentos', id: ids.lanc(op.servico, op.apto), dados: v && { servico: op.servico, apto: op.apto, codigo: v.codigo || '', data_real: typeof v.dataReal === 'number' ? v.dataReal : 0, obs: v.obs || '', concluido_em: typeof v.concluidoEm === 'number' ? v.concluidoEm : 0, data_inicio: typeof v.dataInicio === 'number' ? v.dataInicio : 0 } };
     }
     if (op.tipo === 'equipe') return { colecao: 'equipes', id: ids.equipe(op.chave), dados: op.valor === null ? null : { chave: op.chave, equipe: Number(op.valor) || 0 } };
     if (op.tipo === 'pend') {
@@ -41,6 +41,7 @@
       if (nulo0(r.data_real) !== null) v.dataReal = r.data_real;
       if (r.obs) v.obs = r.obs;
       if (nulo0(r.concluido_em) !== null) v.concluidoEm = r.concluido_em;
+      if (nulo0(r.data_inicio) !== null) v.dataInicio = r.data_inicio;
       return { tipo: 'lanc', servico: r.servico, apto: r.apto, valor: v };
     }
     if (colecao === 'equipes') return { tipo: 'equipe', chave: r.chave, valor: apagado ? null : r.equipe };

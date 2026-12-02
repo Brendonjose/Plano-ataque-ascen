@@ -3,7 +3,9 @@
   'use strict';
   const PA = root.PA = root.PA || {};
   PA.dados = PA.dados || {};
-  const json = v => JSON.stringify(v === undefined ? null : v);
+  // Comparação que não depende da ordem das chaves (o servidor devolve os campos numa ordem fixa).
+  const ordenado = v => (Array.isArray(v) ? v.map(ordenado) : (v && typeof v === 'object' ? Object.keys(v).sort().reduce((o, k) => { if (v[k] !== undefined) o[k] = ordenado(v[k]); return o; }, {}) : v));
+  const json = v => JSON.stringify(v === undefined ? null : ordenado(v));
   const clone = o => (o === undefined ? undefined : JSON.parse(JSON.stringify(o)));
   const PARAMS = ['config', 'feriados', 'cronograma', 'piso', 'estrategia', 'retratoBase', 'categoriasReprova', 'motivosCompromisso'];
 
