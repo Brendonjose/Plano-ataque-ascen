@@ -53,3 +53,7 @@ test('ids determinísticos válidos no PocketBase', () => {
   assert.match(PA.dados.ids.manual(154, 'Caix. Técnica'), /^[a-z0-9]{15}$/);
   assert.notStrictEqual(PA.dados.ids.manual(154, 'Bancadas'), PA.dados.ids.manual(154, 'Espelhos'));
 });
+test('volta de versão: lançamento de serviço desconhecido (Metais da versão nova) é ignorado', () => {
+  const e = PA.dados.aplicarOps(PA.modelo.estadoVazio(), [{ tipo: 'lanc', servico: 'metais', apto: 11, valor: { codigo: '1' } }, { tipo: 'equipe', chave: 'metais', valor: 2 }]);
+  assert.strictEqual(e.lancamentos.metais, undefined);
+});

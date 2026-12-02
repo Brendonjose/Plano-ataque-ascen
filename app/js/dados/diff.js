@@ -17,7 +17,7 @@
   function escreverEquipe(e, chave, v) {
     if (chave === 'piso_ds') e.piso.equipeDS = v;
     else if (chave === 'piso_jun') e.piso.equipeJun = v;
-    else e.cronograma.servicos[chave].equipe = v;
+    else if (e.cronograma.servicos[chave]) e.cronograma.servicos[chave].equipe = v; // serviço de versão mais nova: ignora
   }
   /** Parâmetro sem os campos de equipe (que têm coleção própria). */
   function lerParam(e, chave) {
@@ -90,7 +90,7 @@
   function aplicarOps(estado, ops) {
     const e = clone(estado);
     for (const op of ops) {
-      if (op.tipo === 'lanc') { if (op.valor === null) delete e.lancamentos[op.servico][op.apto]; else e.lancamentos[op.servico][op.apto] = clone(op.valor); }
+      if (op.tipo === 'lanc') { if (!e.lancamentos[op.servico]) continue; /* serviço de versão mais nova (Metais): ignora */ if (op.valor === null) delete e.lancamentos[op.servico][op.apto]; else e.lancamentos[op.servico][op.apto] = clone(op.valor); }
       else if (op.tipo === 'equipe') escreverEquipe(e, op.chave, op.valor);
       else if (op.tipo === 'pend') {
         const i = e.pendencias.findIndex(p => p.id === op.uid);
