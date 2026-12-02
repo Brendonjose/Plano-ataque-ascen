@@ -18,7 +18,7 @@ test('exportar → reimportar dá os mesmos resultados', () => {
   assert.deepStrictEqual(e2.lancamentos, e.lancamentos);
   assert.deepStrictEqual(PA.motor.painel(e2, res2, {}).kpis, PA.motor.painel(e, res, {}).kpis);
   assert.deepStrictEqual(res2.cron.prumadas, res.cron.prumadas);
-  // Aba BASE legível: cabeçalho e 1.128 linhas.
+  // Aba BASE legível: cabeçalho e 94 × 13 linhas (Metais separado).
   const base = XLSX.utils.sheet_to_json(wb2.Sheets.BASE, { header: 1 });
-  assert.strictEqual(base.filter(r => r[0] && String(r[0]).startsWith('S')).length, 1128);
+  assert.strictEqual(base.filter(r => r[0] && String(r[0]).startsWith('S')).length, 94 * 13);
 });

@@ -7,7 +7,7 @@
   /** Serviços com escopo "Vendidos" aplicado (ESTRATÉGIA!K: o próprio ou algum antecessor). */
   function escopoAplicado(estado) {
     const M = PA.modelo, out = {};
-    for (const s of M.SERVICOS) {
+    for (const s of M.FLUXO) {
       out[s.ordem] = estado.estrategia.escopo[s.id] === 'Vendidos' || s.preds.some(p => out[p]);
     }
     return out;
@@ -46,12 +46,13 @@
         }
       }
       // Demais: dependem do imediatamente anterior.
-      for (const s of M.SERVICOS) {
+      for (const s of M.FLUXO) {
         if (s.ordem < 5) continue;
         const d = lanc(s.id, ap);
         if (d !== null) { g[s.id][ap] = d; continue; }
-        const ant = n(g[M.POR_ORDEM[s.preds[0]].id][ap]);
-        g[s.id][ap] = (ant === 'canc' || forEscopo(s.ordem)) ? 'canc' : (ant === '1' ? 'ok' : 'N/L');
+        // Com mais de um anterior (Checklist: limpeza fina e metais), libera quando todos estão concluídos.
+        const ants = s.preds.map(p => n(g[M.POR_ORDEM[p].id][ap]));
+        g[s.id][ap] = (ants.some(a => a === 'canc') || forEscopo(s.ordem)) ? 'canc' : (ants.every(a => a === '1') ? 'ok' : 'N/L');
       }
     }
     return { g, esc };

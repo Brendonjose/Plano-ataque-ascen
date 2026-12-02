@@ -30,12 +30,12 @@ test('pendências, histórico, configurações, backup e exportação', { timeou
     await page.screenshot({ path: 'test-results/historico.png' });
     // Configurações: empreiteira de Louças.
     await page.goto(url + '#config');
-    const inp = page.locator('tr:has-text("Louças e metais") input');
+    const inp = page.locator('tr:has-text("Louças") input');
     await inp.fill('Camargo Instalações');
     await inp.dispatchEvent('change');
     await page.goto(url + '#painel');
     await page.waitForSelector('.kpis');
-    assert.ok((await page.locator('table.tab tr:has-text("Louças e metais")').first().innerText()).includes('Camargo Instalações'));
+    assert.ok((await page.locator('table.tab tr:has-text("Louças")').first().innerText()).includes('Camargo Instalações'));
     // Backup e exportação.
     await page.goto(url + '#config');
     const [dl] = await Promise.all([page.waitForEvent('download'), page.click('button:has-text("Salvar backup")')]);

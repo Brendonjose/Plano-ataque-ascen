@@ -21,7 +21,7 @@
         campo('Empreiteira', select([['', '(Todas)'], ['A definir', 'A definir'], ...unicas.map(u => [u, u])], f.empreiteira || '', v => set('empreiteira', v))),
         campo('Torre', select([['', '(Todas)'], [ctx.estado.config.torre, ctx.estado.config.torre]], f.torre || '', v => set('torre', v))),
         campo('Pavimento', select([['', '(Todos)'], ...pavs], f.pavimento || '', v => set('pavimento', v ? Number(v) : null))),
-        campo('Serviço', select([['', '(Todos)'], ...M.SERVICOS.map(s => [s.nome, s.nome])], f.servico || '', v => set('servico', v))),
+        campo('Serviço', select([['', '(Todos)'], ...M.FLUXO.map(s => [s.nome, s.nome])], f.servico || '', v => set('servico', v))),
         campo('Status', select([['', '(Todos)'], ...STATUS.map(s => [s, s])], f.status || '', v => set('status', v))),
         campo('Data-limite de', data('de')), campo('até', data('ate')),
         campo('Prumada', select([['', '(Todas)'], 'Final 1', 'Final 2', 'Final 3', 'Final 4', 'Finais 1-2', 'Finais 3-4'], f.prumada || '', v => set('prumada', v))),
@@ -94,8 +94,8 @@
     PA.ui.graficos.limpar();
     const esc = ctx.resultado.estrategia;
     el.appendChild(h('p.mudo.peq', { style: { margin: '0 0 12px' } },
-      `Itens = serviço × apartamento (94 aptos × 12 serviços) · Meta da obra ${fmt.data(ctx.estado.cronograma.metaMacro)} · Meta Finais 3 e 4 ${fmt.data(PA.motor.metaDe(ctx.estado, 3))} · Escopo: ` +
-      (esc.servicosComVendidos ? `só vendidos em ${esc.servicosComVendidos} de 12 serviços (${esc.vendidos} vendidos)` : 'todos os aptos')));
+      `Itens = serviço × apartamento (94 aptos × ${PA.modelo.SERVICOS.length} serviços) · Meta da obra ${fmt.data(ctx.estado.cronograma.metaMacro)} · Meta Finais 3 e 4 ${fmt.data(PA.motor.metaDe(ctx.estado, 3))} · Escopo: ` +
+      (esc.servicosComVendidos ? `só vendidos em ${esc.servicosComVendidos} de ${PA.modelo.SERVICOS.length} serviços (${esc.vendidos} vendidos)` : 'todos os aptos')));
     el.appendChild(filtros(ctx, f));
     el.appendChild(h('div', { style: { height: '14px' } }));
     el.appendChild(kpis(p));

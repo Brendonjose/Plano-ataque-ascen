@@ -19,9 +19,9 @@ test('Portas: números batem com a BASE e somam 94', () => {
   const lib = a.listas.liberado;
   for (let i = 1; i < lib.length; i++) assert.ok((lib[i - 1].dataNecessaria || Infinity) <= (lib[i].dataNecessaria || Infinity));
 });
-test('sem serviço: matriz de 12 serviços, cada linha soma 94', () => {
+test('sem serviço: matriz de 13 serviços (Metais separado), cada linha soma 94', () => {
   const a = PA.motor.acompanhamento(res, {});
-  assert.strictEqual(a.matriz.length, 12);
+  assert.strictEqual(a.matriz.length, 13);
   a.matriz.forEach(m => assert.strictEqual(m.executado + m.execucao + m.liberado + m.bloqueado + m.fora, 94, m.servico));
   assert.strictEqual(a.servico, null);
 });
@@ -29,7 +29,7 @@ test('filtros de empreiteira (sem diferenciar maiúsculas), prumada e pavimento'
   const a = PA.motor.acompanhamento(res, { empreiteira: 'camargo' });
   const todos = [].concat(...Object.values(a.listas));
   assert.ok(todos.length > 0 && todos.every(i => i.empreiteira.toLowerCase() === 'camargo'));
-  const b = PA.motor.acompanhamento(res, { servico: 'Louças e metais', prumada: 'Finais 3-4', pavimento: 16 });
+  const b = PA.motor.acompanhamento(res, { servico: 'Louças', prumada: 'Finais 3-4', pavimento: 16 });
   assert.strictEqual(b.numeros.total, 2);
   assert.ok([].concat(...Object.values(b.listas)).every(i => i.final >= 3 && i.pav === 16));
 });

@@ -8,7 +8,7 @@ test.before(() => { e = PA.importar.deWorkbook(lerWorkbookV6()); res = PA.motor.
 const item = (o, a) => res.itens.find(i => i.ordem === o && i.apto === a);
 
 test('modo serviço: classe segue a situação do item', () => {
-  const t = PA.motor.torre(res, { modo: 'servico', servico: 'Louças e metais' }, e);
+  const t = PA.motor.torre(res, { modo: 'servico', servico: 'Louças' }, e);
   assert.strictEqual(Object.keys(t.celulas).length, 94);
   const mapa = { 'Concluído': 'ok', 'Em andamento': 'and', 'Não iniciado': 'lib', 'Bloqueado': 'blq', 'Cancelado': 'canc' };
   for (const [ap, c] of Object.entries(t.celulas)) assert.strictEqual(c.classe.split(' ')[0], mapa[item(5, Number(ap)).status], ap);

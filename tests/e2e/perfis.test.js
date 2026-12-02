@@ -67,7 +67,7 @@ test('obra altera a equipe mas não a meta; alteração aparece com o autor', { 
   const obra = await entrar('obra@teste.local');
   await obra.page.goto(S.url + '/#cronograma');
   assert.ok(await obra.page.locator('label:has-text("Data-alvo da obra") input').isDisabled());
-  const eq = obra.page.locator('table.tab tbody tr', { hasText: 'Louças e metais' }).first().locator('input[data-equipe]');
+  const eq = obra.page.locator('table.tab tbody tr', { hasText: 'Louças' }).first().locator('input[data-equipe]');
   await eq.fill('3'); await eq.press('Tab');
   const t0 = Date.now();
   while (Date.now() - t0 < 8000 && (await S.su.collection('equipes').getFullList({ filter: 'chave="loucas"' }))[0].equipe !== 3) await new Promise(r => setTimeout(r, 200));

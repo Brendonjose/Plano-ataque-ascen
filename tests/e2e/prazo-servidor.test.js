@@ -29,7 +29,7 @@ test('equipe e produtividade alteradas na tela mudam o prazo, gravam e chegam ao
   const adm = await entrar('admin'); const dir = await entrar('diretoria');
   await adm.page.goto(S.url + '/#cronograma');
   const t0 = await term(adm.page, 5);
-  const linha = adm.page.locator('table.tab tbody tr', { hasText: 'Louças e metais' }).first();
+  const linha = adm.page.locator('table.tab tbody tr', { hasText: 'Louças' }).first();
   const eq = linha.locator('input[data-equipe]');
   await eq.fill('2'); await eq.press('Tab');
   const t1 = await term(adm.page, 5);
@@ -39,7 +39,7 @@ test('equipe e produtividade alteradas na tela mudam o prazo, gravam e chegam ao
   assert.strictEqual(await term(adm.page, 5), t1, 'persistiu após recarregar');
   // Produtividade (só admin): dobrar a de Louças também antecipa ou mantém.
   await adm.page.goto(S.url + '/#cronograma');
-  const prod = adm.page.locator('table.tab tbody tr', { hasText: 'Louças e metais' }).first().locator('input').nth(2);
+  const prod = adm.page.locator('table.tab tbody tr', { hasText: 'Louças' }).first().locator('input').nth(2);
   await prod.fill('3'); await prod.press('Tab');
   assert.ok((await term(adm.page, 5)) <= t1);
   await adm.context.close(); await dir.context.close();

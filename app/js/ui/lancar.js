@@ -192,7 +192,7 @@
         return out;
       })()));
     const A = M.APTO_POR_NUM[apto];
-    const lista = h('div.lista-servicos-apto', M.SERVICOS.map(s => {
+    const lista = h('div.lista-servicos-apto', M.FLUXO.map(s => {
       const it = itemDe(res, s.ordem, apto);
       return h('button.servico-linha', { onclick: () => abrirLancamento(ctx, s.id, [apto]) },
         h('span.ord', s.ordem), h('div', h('div', h('b', s.nome)), h('div.det', it.detalhe + (typeof it.terminoPrevisto === 'number' ? ' · previsto ' + fmt.data(it.terminoPrevisto) : '') + ' · limite ' + fmt.data(it.limite))),
@@ -249,7 +249,7 @@
         gargalo ? h('span.gargalo', { title: 'Reforçar este serviço é o que antecipa a entrega da obra' }, ' · gargalo: ', h('b', gargalo.servico), ` (equipe ${fmt.num(gargalo.equipe)} → ${fmt.num(gargalo.necessaria)})`) : null)));
     if (modo === 'apto') { el.appendChild(porApartamento(ctx)); return; }
     if (modo === 'entrega') { el.appendChild(porEntrega(ctx)); return; }
-    const fita = h('div.servicos-fita', { role: 'tablist', 'aria-label': 'Serviços' }, M.SERVICOS.map(s => {
+    const fita = h('div.servicos-fita', { role: 'tablist', 'aria-label': 'Serviços' }, M.FLUXO.map(s => {
       const p = pctServico(res, s.ordem);
       return h('button.servico-chip' + (s.id === servicoId ? '.ativo' : ''), { role: 'tab', 'aria-selected': s.id === servicoId ? 'true' : 'false', onclick: () => { ctx.ui.servico = s.id; ctx.ui.selecao = new Set(); gravarPref('pa.servico', s.id); PA.ui.desenhar(); } },
         h('span.n', s.ordem + ' · ' + fmt.pct(p)), h('span.t', s.curto), h('span.barra', h('i', { style: { width: (p * 100).toFixed(1) + '%' } })));

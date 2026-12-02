@@ -35,7 +35,8 @@
     const emb = PA.exportar && PA.exportar.estadoEmbutido ? PA.exportar.estadoEmbutido(wb) : null;
     if (emb) { emb.meta.origem = 'planilha do sistema'; return emb; }
     const e = M.estadoVazio();
-    const faltam = [...new Set(M.SERVICOS.map(s => s.aba))].concat(ESSENCIAIS).filter(n => !achaAba(wb, n));
+    const V6 = M.SERVICOS.filter(s => !s.paralelo); // a v6 não tem Metais separado: vem de Louças no fim
+    const faltam = [...new Set(V6.map(s => s.aba))].concat(ESSENCIAIS).filter(n => !achaAba(wb, n));
     if (faltam.length) throw new Error('A planilha não tem a(s) aba(s): ' + faltam.join(', ') + '. Use a planilha Plano de Ataque v6 sem renomear as abas.');
     const piso = achaAba(wb, 'Piso');
     const cron = achaAba(wb, 'CRONOGRAMA');
@@ -43,7 +44,7 @@
     const estr = achaAba(wb, 'ESTRATÉGIA');
 
     // Lançamentos digitados nas grades (fórmulas ok/N/L são automáticas e ficam de fora).
-    for (const s of M.SERVICOS) {
+    for (const s of V6) {
       const ws = achaAba(wb, s.aba);
       for (const a of M.APTOS) {
         const col = s.id === 'rejunte' ? M.colRejunte(a.final) : M.colGrade(a.final);
@@ -56,7 +57,7 @@
     // BASE: data de conclusão real (P) e observação (X).
     const base = achaAba(wb, 'BASE');
     if (base) {
-      for (const s of M.SERVICOS) {
+      for (const s of V6) {
         for (const a of M.APTOS) {
           const r = 5 + 94 * (s.ordem - 1) + a.idx;
           if (num(val(base, 'W' + r), 0) === 1) (e.retratoBase[s.id] = e.retratoBase[s.id] || []).push(a.apto);
@@ -88,7 +89,7 @@
       e.cronograma.prumadas[final] = { meta, prioridade: num(val(cron, 'E' + r), i + 1) };
     });
     // Serviços: prazo (CRONOGRAMA E), produtividade, unidades, equipe e empreiteira (abas).
-    for (const s of M.SERVICOS) {
+    for (const s of V6) {
       const r = 15 + s.ordem;
       const sv = e.cronograma.servicos[s.id];
       sv.prazo = num(val(cron, 'E' + r), 0);
@@ -122,7 +123,7 @@
       const v = M.norm(val(estr, M.colGrade(a.final) + M.linhaGrade(a.pav)));
       e.estrategia.vendido[a.apto] = v === 'n' ? 'N' : 'V';
     }
-    for (const s of M.SERVICOS) {
+    for (const s of V6) {
       const r = 4 + s.ordem;
       e.estrategia.escopo[s.id] = M.norm(val(estr, 'I' + r)) === 'vendidos' ? 'Vendidos' : 'Todos';
       e.estrategia.segueprioridade[s.id] = M.norm(val(estr, 'J' + r)) === 'não' ? 'Não' : 'Sim';
@@ -187,6 +188,8 @@
       e.historico.push(h);
     }
     e.meta.origem = 'planilha';
+    delete e.cronograma.servicos.metais; // a v6 não tem Metais: vem de Louças
+    M.migrarMetais(e);
     return e;
   }
   function colLetra(i) { let s = ''; i++; while (i > 0) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }

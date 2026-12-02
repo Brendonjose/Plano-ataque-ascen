@@ -31,7 +31,7 @@
       h('div.linha', { style: { marginBottom: '12px' } },
         h('label.campo', 'Pessoa', pessoas),
         h('label.campo', 'Apto', h('input', { type: 'number', value: f.apto, style: { width: '90px' }, onchange: e => set('apto', e.target.value) })),
-        h('label.campo', 'Serviço', select([['', '(Todos)'], ...PA.modelo.SERVICOS.map(s => [s.id, s.nome])], f.servico, v => set('servico', v)))),
+        h('label.campo', 'Serviço', select([['', '(Todos)'], ...PA.modelo.FLUXO.map(s => [s.id, s.nome])], f.servico, v => set('servico', v)))),
       corpo));
     (async () => {
       try {

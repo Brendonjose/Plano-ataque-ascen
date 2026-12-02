@@ -28,7 +28,7 @@
       h('div.tabela-wrap', h('table.tab', h('tbody',
         h('tr', h('td', h('b', 'Piso e rejunte — código 1')), h('td', txt(P.ds, v => v.trim() && mudar(ctx, 'Empreiteira do piso (1)', e => { e.piso.empreiteiras.ds = v.trim(); })))),
         h('tr', h('td', h('b', 'Piso e rejunte — código 2')), h('td', txt(P.jun, v => v.trim() && mudar(ctx, 'Empreiteira do piso (2)', e => { e.piso.empreiteiras.jun = v.trim(); })))),
-        M.SERVICOS.filter(s => s.ordem >= 3).map(s => h('tr', h('td', h('b', s.nome)),
+        M.FLUXO.filter(s => s.ordem >= 3).map(s => h('tr', h('td', h('b', s.nome)),
           h('td', txt(ctx.estado.cronograma.servicos[s.id].empreiteira, v => mudar(ctx, 'Empreiteira de ' + s.nome, e => { e.cronograma.servicos[s.id].empreiteira = v.trim(); })))))))));
   }
   function feriados(ctx) {

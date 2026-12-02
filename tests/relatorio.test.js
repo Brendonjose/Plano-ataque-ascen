@@ -7,10 +7,10 @@ const PA = carregarApp();
 let e, res;
 test.before(() => { e = PA.importar.deWorkbook(lerWorkbookV6()); res = PA.motor.calcular(e, HOJE_FIXTURE); });
 
-test('Camargo, Finais 3–4: só Louças, só finais 3 e 4, ordenado pela data necessária', () => {
+test('Camargo, Finais 3–4: Louças e Metais, só finais 3 e 4, ordenado pela data necessária', () => {
   const r = PA.motor.relatorio(e, res, { empreiteira: 'Camargo', prumadas: [3, 4], incluirExecutados: false });
-  assert.deepStrictEqual(r.cabecalho.servicos.map(s => s.nome), ['Louças e metais']);
-  assert.ok(r.linhas.length > 0 && r.linhas.every(l => l.final >= 3 && l.servico === 'Louças e metais' && l.situacao !== 'Executado'));
+  assert.deepStrictEqual(r.cabecalho.servicos.map(s => s.nome), ['Louças', 'Metais']);
+  assert.ok(r.linhas.length > 0 && r.linhas.every(l => l.final >= 3 && ['Louças', 'Metais'].includes(l.servico) && l.situacao !== 'Executado'));
   const l164 = r.linhas.find(l => l.apto === 164);
   const it = res.itens.find(i => i.ordem === 5 && i.apto === 164);
   assert.strictEqual(l164.dataNecessaria, it.dataNecessaria);

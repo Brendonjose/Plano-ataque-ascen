@@ -33,7 +33,7 @@
     ];
     aba(wb, 'RESUMO', resumo, [26, 22, 14, 16, 12, 16, 18, 10, 10, 34]);
     // Uma aba por serviço, no formato da grade (código efetivo).
-    for (const s of M.SERVICOS) {
+    for (const s of M.FLUXO) {
       if (s.id === 'rejunte') continue;
       const linhas = [[s.nome.toUpperCase(), '', '', '', '', s.id === 'piso' ? 'Rejunte' : ''], ['Pav', 'Final 1', 'Final 2', 'Final 3', 'Final 4', s.id === 'piso' ? 'Final 1' : '', s.id === 'piso' ? 'Final 2' : '', s.id === 'piso' ? 'Final 3' : '', s.id === 'piso' ? 'Final 4' : '']];
       for (let pav = 27; pav >= 1; pav--) {
@@ -42,7 +42,7 @@
         if (s.id === 'piso') for (let f = 1; f <= 4; f++) l.push(pav > 20 && f > 2 ? '' : vz(res.grade.rejunte[pav * 10 + f]));
         linhas.push(l);
       }
-      aba(wb, s.aba.slice(0, 31), linhas, [8, 10, 10, 10, 10, 10, 10, 10, 10]);
+      aba(wb, (s.aba || s.nome).slice(0, 31), linhas, [8, 10, 10, 10, 10, 10, 10, 10, 10]);
     }
     // BASE
     const cab = ['ID', 'Ordem', 'Serviço', 'Empreiteira', 'Torre', 'Pavimento', 'Final', 'Apto', 'Grupo', 'Código', 'Status', 'Status consolidado', 'Detalhe', 'Início previsto', 'Data-limite',

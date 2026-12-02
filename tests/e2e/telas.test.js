@@ -36,9 +36,9 @@ test('macro/quadros, cronograma, estratégia e ranking', { timeout: 120000 }, as
     assert.strictEqual(await page.evaluate(() => PA.ui.ctx.estado.cronograma.servicos['limpeza-grossa'].equipe), 1, 'desfez a equipe');
     // Estratégia: apto 11 (N) → V aumenta aptos no escopo do Checklist rejunte.
     await page.goto(url + '#estrategia');
-    const antes = await page.evaluate(() => PA.ui.ctx.resultado.estrategia.servicos[6].aptosEscopo);
+    const antes = await page.evaluate(() => PA.ui.ctx.resultado.estrategia.servicos.find(s => s.ordem === 7).aptosEscopo);
     await page.click('.celula[data-apto="11"]');
-    const depois = await page.evaluate(() => PA.ui.ctx.resultado.estrategia.servicos[6].aptosEscopo);
+    const depois = await page.evaluate(() => PA.ui.ctx.resultado.estrategia.servicos.find(s => s.ordem === 7).aptosEscopo);
     assert.strictEqual(depois, antes + 1);
     await page.screenshot({ path: 'test-results/estrategia.png', fullPage: true });
     await page.click('.acoes-topo button:has-text("Desfazer")');
