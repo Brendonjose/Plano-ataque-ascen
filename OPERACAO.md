@@ -118,6 +118,7 @@ Se não gostar da versão nova, volte para a anterior. Versões guardadas:
 
 | Branch | O que tem |
 |---|---|
+| `backup/v3-compromissos` | v3 com compromissos semanais, antes de Metais separado, datas no lançamento e Serviços do dia |
 | `backup/v3-tela-unica` | v3 com a tela única Torre, antes dos compromissos semanais |
 | `backup/v3-estavel` | v3 com Torre e Lançar separados (antes da tela única) |
 | `backup/v2-estavel` | v2, sem Torre, vistorias, Entregas e Reprovas |
@@ -125,7 +126,7 @@ Se não gostar da versão nova, volte para a anterior. Versões guardadas:
 Rode na EC2, um comando de cada vez (troque o nome da branch se quiser a v2):
 
 ```bash
-cd /opt/plano-ataque-repo && sudo git fetch origin && sudo git checkout backup/v3-tela-unica
+cd /opt/plano-ataque-repo && sudo git fetch origin && sudo git checkout backup/v3-compromissos
 ```
 
 ```bash
