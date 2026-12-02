@@ -74,8 +74,8 @@
       passo.classList.remove('oculto');
       opcoes.classList.add('oculto');
       if (concl) {
-        const di = h('input', { type: 'date', max: hojeISO, value: typeof lanc.dataReal === 'number' ? PA.datas.paraISO(lanc.dataReal) : (dataIn.value || hojeISO) });
-        passo.appendChild(h('div', h('b', o.rotulo)));
+        const di = h('input', { type: 'date', max: hojeISO, value: typeof lanc.dataReal === 'number' && PA.acoes.codigoConcluido(servicoId, lanc.codigo) ? PA.datas.paraISO(lanc.dataReal) : hojeISO });
+        passo.appendChild(h('div', h('b', o.rotulo), aptos.length > 1 ? h('div.mudo.peq', 'Quem já estava concluído mantém a sua data.') : null));
         passo.appendChild(h('label.campo', 'Data da conclusão', di));
         passo.appendChild(h('div.linha', h('button.btn.prim', { onclick: () => {
           if (!di.value) { toast('Informe a data da conclusão.'); return; }

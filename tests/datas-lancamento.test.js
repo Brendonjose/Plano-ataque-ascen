@@ -54,3 +54,13 @@ test('ordem das chaves não gera diferença falsa no diff', () => {
   b.lancamentos.loucas[14] = { dataInicio: l.dataInicio, codigo: l.codigo };
   assert.deepStrictEqual(PA.dados.diff(a, b), []);
 });
+test('CP2-I1: concluir em lote não troca a data de quem já estava concluído', () => {
+  let s = PA.acoes.lancar(e, 'loucas', 14, { codigo: '1', dataReal: H() - 10 });
+  s = PA.acoes.lancarVarios(s, 'loucas', [14, 54], { codigo: '1', dataReal: H() });
+  assert.deepStrictEqual([s.lancamentos.loucas[14].dataReal, s.lancamentos.loucas[54].dataReal], [H() - 10, H()]);
+});
+test('CP2-m2: voltar para em andamento apaga a data de conclusão antiga', () => {
+  let s = PA.acoes.lancar(e, 'loucas', 14, { codigo: '1', dataReal: H() - 10 });
+  s = PA.acoes.lancar(s, 'loucas', 14, { codigo: 'and', dataReal: H() - 10, dataInicio: H() - 2 });
+  assert.strictEqual(s.lancamentos.loucas[14].dataReal, undefined);
+});

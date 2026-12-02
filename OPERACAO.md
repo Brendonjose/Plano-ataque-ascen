@@ -46,6 +46,8 @@ cd /opt/plano-ataque-repo && sudo git pull
 sudo ./servidor/instalar.sh --dominio SEUSITE --admin-email SEU_EMAIL
 ```
 
+Depois de atualizar, peça para todos **recarregarem as páginas que estavam abertas** (F5). Uma tela aberta antes da atualização continua com a versão antiga até ser recarregada.
+
 A versão do PocketBase é fixa em `servidor/versao.env`. **Não troque essa versão por conta própria**: versões novas podem mudar regras. A troca vem pronta numa atualização do repositório, já testada.
 
 ## Se o site cair

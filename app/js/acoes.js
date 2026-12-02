@@ -80,7 +80,8 @@
       if (!valor) { delete e.lancamentos[servicoId][apto]; return; }
       const anterior = e.lancamentos[servicoId][apto];
       const l = { codigo: String(valor.codigo === undefined ? '' : valor.codigo) };
-      if (num(valor.dataReal)) l.dataReal = valor.dataReal;
+      // Data de conclusão só faz sentido em concluído (ou nos códigos sem andamento, como cancelado/sem rejunte).
+      if (num(valor.dataReal) && PA.modelo.norm(l.codigo) !== 'and') l.dataReal = valor.dataReal;
       if (valor.obs) l.obs = String(valor.obs);
       // Em andamento informado de novo com outra data: vale a nova.
       marcarInicio(servicoId, l, num(valor.dataInicio) && PA.modelo.norm(l.codigo) === 'and' ? null : anterior, valor.dataInicio);
@@ -95,7 +96,9 @@
     return alterar(estado, `${s.nome} · ${aptos.length} aptos`, e => {
       for (const a of aptos) {
         const anterior = e.lancamentos[servicoId][a];
-        const l = Object.assign({}, anterior, { codigo: String(valor.codigo) }, num(valor.dataReal) ? { dataReal: valor.dataReal } : {}, valor.obs ? { obs: String(valor.obs) } : {});
+        // Quem já estava concluído com data mantém a sua (a data do lote vale para os que estão concluindo agora).
+        const manterData = anterior && codigoConcluido(servicoId, anterior.codigo) && num(anterior.dataReal) && codigoConcluido(servicoId, valor.codigo);
+        const l = Object.assign({}, anterior, { codigo: String(valor.codigo) }, num(valor.dataReal) && !manterData ? { dataReal: valor.dataReal } : {}, valor.obs ? { obs: String(valor.obs) } : {});
         if (!codigoConcluido(servicoId, l.codigo) && !num(valor.dataReal)) delete l.dataReal;
         marcarInicio(servicoId, l, anterior, valor.dataInicio);
         marcarConclusao(servicoId, l, anterior);

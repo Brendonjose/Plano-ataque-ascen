@@ -10,6 +10,7 @@
     const dia = typeof f.dia === 'number' ? f.dia : (D.diaUtil(ctx.hoje, fer) ? ctx.hoje : D.workday(ctx.hoje, 1, fer));
     const set = (k, v) => { ctx.ui.filtroDia = Object.assign({}, f, { dia }, { [k]: v }); PA.ui.desenhar(); };
     const emp = fixa !== null ? fixa : (f.empreiteira || '');
+    if (fixa === '') { el.appendChild(h('div.cartao', h('p.mudo', 'Seu usuário não tem empresa cadastrada. Peça ao administrador para preencher a empresa em Usuários.'))); return; }
     const R = PA.motor.servicosDoDia(ctx.estado, ctx.resultado, { dia, prumada: f.prumada || null, empreiteira: emp || null });
     const unicas = PA.motor.empreiteiras(ctx.estado, ctx.resultado.cron).unicas;
     el.appendChild(h('div.cartao', { style: { padding: '12px 16px', marginBottom: '14px' } }, h('div.linha', { style: { alignItems: 'flex-end' } },
@@ -17,7 +18,7 @@
         h('button.btn.peq', { title: 'Dia útil anterior', onclick: () => set('dia', D.workday(dia, -1, fer)) }, '◀'),
         h('input', { type: 'date', value: D.paraISO(dia), onchange: ev => ev.target.value && set('dia', D.deISO(ev.target.value)) }),
         h('button.btn.peq', { title: 'Próximo dia útil', onclick: () => set('dia', D.workday(dia, 1, fer)) }, '▶'),
-        dia !== ctx.hoje ? h('button.btn.peq', { onclick: () => set('dia', null) }, 'Hoje') : null)),
+        typeof f.dia === 'number' ? h('button.btn.peq', { onclick: () => set('dia', null) }, 'Hoje') : null)),
       h('label.campo', 'Prumada', select([['', '(Todas)'], 'Final 1', 'Final 2', 'Final 3', 'Final 4', 'Finais 1-2', 'Finais 3-4'], f.prumada || '', v => set('prumada', v || null))),
       h('label.campo', 'Empreiteira', fixa !== null ? h('b', fixa || '—') : select([['', '(Todas)'], ...unicas.map(u => [u, u.trim()])], emp, v => set('empreiteira', v || null))))));
     const t = R.totais;
