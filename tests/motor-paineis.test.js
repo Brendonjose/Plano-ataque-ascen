@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { carregarApp, valor, lerWorkbookV6, HOJE_FIXTURE, carregarFixture } = require('./helpers');
-const PA = carregarApp();
+const PA = carregarApp({ v6: true });
 let estado, res, pn;
 test.before(() => { estado = PA.importar.deWorkbook(lerWorkbookV6()); res = PA.motor.calcular(estado, HOJE_FIXTURE); pn = PA.motor.painel(estado, res, {}); });
 const norm = v => (v === null || v === undefined || v === '') ? '' : v;

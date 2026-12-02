@@ -11,7 +11,7 @@
     const chave = {};
     itens.forEach(it => { chave[it.ordem + '|' + it.apto] = it; });
     // Término previsto (sobe a prumada de baixo para cima; nunca antes do anterior + ciclo).
-    for (const s of M.SERVICOS) {
+    for (const s of M.FLUXO) {
       const L = cron.porOrdem[s.ordem];
       for (const it of itens) {
         if (it.ordem !== s.ordem) continue;
@@ -29,8 +29,8 @@
       }
     }
     // Data necessária: comprime pelo fator e respeita o sucessor (de trás para frente).
-    for (let o = 12; o >= 1; o--) {
-      const s = M.POR_ORDEM[o];
+    for (const s of M.FLUXO.slice().reverse()) {
+      const o = s.ordem;
       const L = cron.porOrdem[o];
       for (const it of itens) {
         if (it.ordem !== o) continue;

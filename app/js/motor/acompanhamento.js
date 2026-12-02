@@ -37,7 +37,7 @@
         : (() => { const p = res.cron.prumadas.find(x => x.final === final); return { limite: p.meta, termino: p.termino, folga: p.folga }; })();
       return Object.assign({ final }, n, base);
     });
-    const matriz = f.servico ? null : PA.modelo.SERVICOS.map(s => Object.assign({ servico: s.nome, ordem: s.ordem }, contar(sel.filter(i => i.ordem === s.ordem))));
+    const matriz = f.servico ? null : PA.modelo.FLUXO.map(s => Object.assign({ servico: s.nome, ordem: s.ordem }, contar(sel.filter(i => i.ordem === s.ordem))));
     const listas = { liberado: [], execucao: [], bloqueado: [], executado: [] };
     for (const it of sel) { const k = SIT[it.status]; if (listas[k]) listas[k].push(it); }
     listas.liberado.sort(porNecessaria);

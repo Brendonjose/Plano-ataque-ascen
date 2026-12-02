@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { carregarApp, lerWorkbookV6, HOJE_FIXTURE } = require('./helpers');
-const PA = carregarApp();
+const PA = carregarApp({ v6: true });
 const oraculo = require('./oraculo');
 let base;
 test.before(() => { base = PA.importar.deWorkbook(lerWorkbookV6()); });

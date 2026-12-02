@@ -23,7 +23,8 @@
     const pend = (res.pendencias && res.pendencias.abertasPorApto) || {};
     let itens = res.itens.filter(it => it.status !== 'Cancelado' && prum.includes(it.final) && daEmpreiteira(estado, it, emp));
     if (opts.servicos && opts.servicos.length) itens = itens.filter(it => opts.servicos.includes(it.servicoId));
-    const ordens = [...new Set(itens.map(i => i.ordem))].sort((a, b) => a - b);
+    const pos = o => PA.modelo.FLUXO.findIndex(s => s.ordem === o); // ordem da obra (Metais logo depois de Louças)
+    const ordens = [...new Set(itens.map(i => i.ordem))].sort((a, b) => pos(a) - pos(b));
     const servicos = ordens.map(o => {
       const L = res.cron.porOrdem[o], d = itens.filter(i => i.ordem === o);
       const exec = d.filter(i => i.status === 'Concluído').length;
@@ -60,7 +61,7 @@
       limite: i.limite, pendencias: pend[i.apto] || 0
     }; });
     const chave = v => (isNum(v) ? v : Infinity);
-    linhas.sort((a, b) => (a.situacao === 'Executado') - (b.situacao === 'Executado') || chave(a.dataCumprir) - chave(b.dataCumprir) || a.ordem - b.ordem || a.apto - b.apto);
+    linhas.sort((a, b) => (a.situacao === 'Executado') - (b.situacao === 'Executado') || chave(a.dataCumprir) - chave(b.dataCumprir) || pos(a.ordem) - pos(b.ordem) || a.apto - b.apto);
     const nome = (PA.motor.empreiteiras(estado, res.cron).unicas.find(u => low(u) === emp) || opts.empreiteira).trim();
     const C = PA.motor.compromissos;
     const compromissosSemana = C ? C.resumo(estado, res, { semana: C.semanaDe(res.hoje), empreiteira: opts.empreiteira }).itens : [];

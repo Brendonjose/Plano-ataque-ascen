@@ -14,7 +14,18 @@
   }
   function prazoAcum(estado, ordem) {
     let s = 0;
-    for (const sv of PA.modelo.SERVICOS) if (sv.ordem >= ordem) s += Number(estado.cronograma.servicos[sv.id].prazo) || 0;
+    const M = PA.modelo, sv0 = M.POR_ORDEM[ordem];
+    // Serviço em paralelo (Metais): o próprio prazo + o acumulado do serviço que ele segura.
+    if (sv0 && sv0.paralelo) return (Number((estado.cronograma.servicos[sv0.id] || {}).prazo) || 0) + prazoAcum(estado, sv0.suc);
+    // Cadeia principal: soma dos prazos dos serviços seguintes (CRONOGRAMA da v6), sem os paralelos.
+    const linear = o => { let t = 0; for (const sv of M.SERVICOS) if (!sv.paralelo && sv.ordem >= o) t += Number(estado.cronograma.servicos[sv.id].prazo) || 0; return t; };
+    s = linear(ordem);
+    // Caminho mais longo: se o ramo paralelo (Metais) for maior que o resto da cadeia, os serviços até o anterior dele ganham a diferença.
+    for (const P of M.SERVICOS) {
+      if (!P.paralelo || ordem > P.preds[0]) continue;
+      const extra = prazoAcum(estado, P.ordem) - linear(P.preds[0] + 1);
+      if (extra > 0) s += extra;
+    }
     return s;
   }
   /** Datas-limite (CRONOGRAMA L:Q). WORKDAY sem feriados, como na v6; a Entrega usa a própria meta. */
@@ -74,7 +85,7 @@
     const prio = {}; for (const f of [1, 2, 3, 4]) prio[f] = estado.cronograma.prumadas[f].prioridade;
     const porOrdem = {};
     const linhas = [];
-    for (const s of M.SERVICOS) {
+    for (const s of M.FLUXO) {
       const sv = estado.cronograma.servicos[s.id];
       const L = { ordem: s.ordem, id: s.id, servico: s.nome, prazo: Number(sv.prazo) || 0 };
       const nao = estado.estrategia.segueprioridade[s.id] === 'Não';

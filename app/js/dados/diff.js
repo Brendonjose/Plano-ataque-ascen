@@ -3,7 +3,9 @@
   'use strict';
   const PA = root.PA = root.PA || {};
   PA.dados = PA.dados || {};
-  const json = v => JSON.stringify(v === undefined ? null : v);
+  // Comparação que não depende da ordem das chaves (o servidor devolve os campos numa ordem fixa).
+  const ordenado = v => (Array.isArray(v) ? v.map(ordenado) : (v && typeof v === 'object' ? Object.keys(v).sort().reduce((o, k) => { if (v[k] !== undefined) o[k] = ordenado(v[k]); return o; }, {}) : v));
+  const json = v => JSON.stringify(v === undefined ? null : ordenado(v));
   const clone = o => (o === undefined ? undefined : JSON.parse(JSON.stringify(o)));
   const PARAMS = ['config', 'feriados', 'cronograma', 'piso', 'estrategia', 'retratoBase', 'categoriasReprova', 'motivosCompromisso'];
 
@@ -17,7 +19,8 @@
   function escreverEquipe(e, chave, v) {
     if (chave === 'piso_ds') e.piso.equipeDS = v;
     else if (chave === 'piso_jun') e.piso.equipeJun = v;
-    else e.cronograma.servicos[chave].equipe = v;
+    else if (e.cronograma.servicos[chave]) e.cronograma.servicos[chave].equipe = v;
+    else if (PA.modelo.POR_ID[chave]) { PA.modelo.migrarMetais(e); if (e.cronograma.servicos[chave]) e.cronograma.servicos[chave].equipe = v; }
   }
   /** Parâmetro sem os campos de equipe (que têm coleção própria). */
   function lerParam(e, chave) {
@@ -118,6 +121,8 @@
         e.historico.sort((x, y) => x.semana - y.semana);
       } else if (op.tipo === 'param') escreverParam(e, op.chave, op.valor);
     }
+    // Um parâmetro gravado por uma tela da versão anterior pode vir sem Metais: recompõe a partir de Louças.
+    PA.modelo.migrarMetais(e);
     return e;
   }
 

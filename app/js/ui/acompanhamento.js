@@ -31,7 +31,7 @@
     const pavs = []; for (let p = 27; p >= 1; p--) pavs.push([p, p + 'º']);
     const campo = (r, e) => h('label.campo', r, e);
     el.appendChild(h('div.cartao', { style: { padding: '12px 16px', marginBottom: '14px' } }, h('div.linha', { style: { alignItems: 'flex-end' } },
-      campo('Serviço', select([['', '(Todos)'], ...M.SERVICOS.map(s => [s.nome, s.nome])], f.servico || '', v => set('servico', v))),
+      campo('Serviço', select([['', '(Todos)'], ...M.FLUXO.map(s => [s.nome, s.nome])], f.servico || '', v => set('servico', v))),
       campo('Prumada', select([['', '(Todas)'], 'Final 1', 'Final 2', 'Final 3', 'Final 4', 'Finais 1-2', 'Finais 3-4'], f.prumada || '', v => set('prumada', v))),
       campo('Empreiteira', select([['', '(Todas)'], ['A definir', 'A definir'], ...unicas.map(u => [u, u.trim()])], f.empreiteira || '', v => set('empreiteira', v))),
       campo('Pavimento', select([['', '(Todos)'], ...pavs], f.pavimento || '', v => set('pavimento', v ? Number(v) : null))),

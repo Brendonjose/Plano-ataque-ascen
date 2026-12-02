@@ -347,7 +347,7 @@
     }
     ctx.dados = PA.dados.local.criar(ctx.armazenamento);
     ctx.estado = ctx.armazenamento.carregar();
-    if (ctx.estado) { const v = PA.modelo.estadoVazio(); for (const k of Object.keys(v)) if (ctx.estado[k] === undefined) ctx.estado[k] = v[k]; }
+    if (ctx.estado) { const v = PA.modelo.estadoVazio(); for (const k of Object.keys(v)) if (ctx.estado[k] === undefined) ctx.estado[k] = v[k]; PA.modelo.migrarMetais(ctx.estado); }
     definirHoje();
     if (ctx.estado) {
       try { recalcular(); } catch (e) {

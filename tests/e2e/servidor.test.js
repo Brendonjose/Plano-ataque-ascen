@@ -32,6 +32,9 @@ async function lancar(page, servico, apto, opcao) {
   await page.click(`.servico-chip:has-text("${servico}")`);
   await page.click(`.celula[data-apto="${apto}"]`);
   await page.click(`.opcao:has-text("${opcao}")`);
+  // Concluído e Em andamento pedem a data (padrão hoje) antes de gravar.
+  const passo = page.locator('.modal .passo-data:not(.oculto) button:has-text("Confirmar")');
+  if (await passo.count()) await passo.click();
 }
 async function tela(u, sel) {
   try { await u.page.waitForSelector(sel, { timeout: 20000 }); }

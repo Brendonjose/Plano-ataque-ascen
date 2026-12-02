@@ -7,11 +7,13 @@ function carregarFixture() {
   if (!fixture) fixture = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'v6.json'), 'utf8'));
   return fixture;
 }
-function carregarApp() {
+/** opts.v6: modelo como na planilha v6 (Louças e metais juntos), para os testes de fidelidade. Use num arquivo de teste próprio. */
+function carregarApp(opts) {
   if (!globalThis.XLSX) globalThis.XLSX = require('xlsx');
+  if (opts && opts.v6) globalThis.PA_SEM_METAIS = true;
   const arquivos = ['datas.js', 'modelo.js', 'importar.js', 'motor/status.js', 'motor/cronograma.js',
     'motor/datas-apto.js', 'motor/paineis.js', 'motor/calcular.js', 'armazenamento.js', 'acoes.js', 'exportar.js',
-    'dados/diff.js', 'dados/local.js', 'dados/servidor.js', 'dados/fila.js', 'motor/acompanhamento.js', 'motor/relatorio.js', 'motor/pendencias-painel.js', 'motor/torre.js', 'motor/entregas.js', 'motor/compromissos.js'];
+    'dados/diff.js', 'dados/local.js', 'dados/servidor.js', 'dados/fila.js', 'motor/acompanhamento.js', 'motor/relatorio.js', 'motor/pendencias-painel.js', 'motor/torre.js', 'motor/entregas.js', 'motor/compromissos.js', 'motor/servicos-dia.js'];
   for (const a of arquivos) {
     const p = path.join(RAIZ, 'app', 'js', a);
     if (fs.existsSync(p)) require(p);

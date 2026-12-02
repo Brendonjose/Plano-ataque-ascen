@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { carregarApp, carregarFixture, valor, deISO, lerWorkbookV6 } = require('./helpers');
-const PA = carregarApp();
+const PA = carregarApp({ v6: true });
 const M = PA.modelo;
 let estado;
 test.before(() => { estado = PA.importar.deWorkbook(lerWorkbookV6()); });
