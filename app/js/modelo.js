@@ -11,7 +11,7 @@
     { ordem: 3, id: 'pintura1', nome: 'Pintura 1ª demão', curto: 'Pintura 1ª', aba: 'Pintura 1° Demão', preds: [], predsCron: [], suc: 4, aguardando: 'None' },
     { ordem: 4, id: 'portas', nome: 'Portas de madeira', curto: 'Portas', aba: 'Portas Mad', preds: [1, 2, 3], predsCron: [2, 3], suc: 5, aguardando: 'piso, rejunte e pintura 1ª' },
     { ordem: 5, id: 'loucas', nome: 'Louças', curto: 'Louças', aba: 'Louças e Metais', preds: [4], predsCron: [4], suc: 6, aguardando: 'portas' },
-    { ordem: 6, id: 'limpeza-grossa', nome: 'Limpeza grossa', curto: 'Limp. grossa', aba: 'Limpeza grossa', preds: [5], predsCron: [5], suc: 7, aguardando: 'louças e metais' },
+    { ordem: 6, id: 'limpeza-grossa', nome: 'Limpeza grossa', curto: 'Limp. grossa', aba: 'Limpeza grossa', preds: [5], predsCron: [5], suc: 7, aguardando: 'louças' },
     { ordem: 7, id: 'checklist-rejunte', nome: 'Checklist rejunte', curto: 'Check. rej.', aba: 'Checklist Rej.', preds: [6], predsCron: [6], suc: 8, aguardando: 'limpeza grossa' },
     { ordem: 8, id: 'pintura2', nome: 'Pintura 2ª demão', curto: 'Pintura 2ª', aba: 'Pintura de 2° Demão', preds: [7], predsCron: [7], suc: 9, aguardando: 'checklist rejunte' },
     { ordem: 9, id: 'limpeza-fina', nome: 'Limpeza fina', curto: 'Limp. fina', aba: 'Limpeza fina', preds: [8], predsCron: [8], suc: 10, aguardando: 'pintura 2ª demão' },
@@ -28,6 +28,7 @@
     SERVICOS.pop();
     Object.assign(SERVICOS[4], { nome: 'Louças e metais' });
     Object.assign(SERVICOS[9], { preds: [9], predsCron: [9], aguardando: 'limpeza fina' });
+    Object.assign(SERVICOS[5], { aguardando: 'louças e metais' });
   }
   const POR_ID = {}; const POR_ORDEM = {};
   SERVICOS.forEach(s => { POR_ID[s.id] = s; POR_ORDEM[s.ordem] = s; });

@@ -112,6 +112,7 @@
             h('label.campo', 'Observação / justificativa', obsIn),
             unico ? h('button.btn.peq', { onclick: () => {
               const ex = extras();
+              if (PA.acoes.codigoConcluido(servicoId, lanc.codigo) && ex.dataReal === undefined) { toast('Apto concluído precisa da data da conclusão.'); return; }
               let novo;
               try { novo = PA.acoes.lancar(ctx.estado, servicoId, aptos[0], (lanc.codigo || ex.obs || ex.dataReal) ? { codigo: lanc.codigo || '', ...ex } : null); } catch (err) { toast(err.message); return; }
               m.fechar();

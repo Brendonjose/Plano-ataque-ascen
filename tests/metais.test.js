@@ -93,3 +93,33 @@ test('carregar do servidor sem Metais (antes da migração) converte em memória
   assert.ok(s.cronograma.servicos.metais);
   assert.strictEqual(s.lancamentos.metais[11].codigo, '1');
 });
+// ---- Checkpoint 1 ----
+test('CP1-I1: aba antiga que regrava o cronograma sem Metais não derruba o carregamento', () => {
+  const c = JSON.parse(JSON.stringify(e.cronograma)); delete c.servicos.metais;
+  const s = PA.dados.aplicarOps(PA.modelo.estadoVazio(), [{ tipo: 'param', chave: 'cronograma', valor: c }, { tipo: 'equipe', chave: 'metais', valor: 2 }]);
+  assert.ok(s.cronograma.servicos.metais);
+  assert.doesNotThrow(() => PA.motor.calcular(s, HOJE_FIXTURE));
+  const aberto = JSON.parse(JSON.stringify(e));
+  const s2 = PA.dados.aplicarOps(aberto, [{ tipo: 'param', chave: 'cronograma', valor: c }]);
+  assert.doesNotThrow(() => PA.motor.calcular(s2, HOJE_FIXTURE));
+});
+test('CP1-I2: início previsto de Metais vem do limite de Portas', () => {
+  const res = PA.motor.calcular(e, HOJE_FIXTURE), lim = PA.motor.limites(e);
+  for (const m of res.itens.filter(i => i.servicoId === 'metais')) {
+    const lp = lim[4][m.final];
+    const esperado = typeof lp === 'number' && lp < m.limite ? Math.max(e.config.dataBase, lp) : e.config.dataBase;
+    assert.strictEqual(m.inicio, esperado, 'apto ' + m.apto);
+  }
+});
+test('CP1-I3: Metais com prazo maior que a cadeia de Louças puxa o limite de Portas para trás', () => {
+  const s = PA.acoes.alterar(e, 'x', x => { x.cronograma.servicos.metais.prazo = 40; });
+  const lim = PA.motor.limites(s);
+  for (const f of [1, 2, 3, 4]) assert.ok(lim[4][f] <= lim[13][f], 'Portas antes de Metais, final ' + f);
+  const lim0 = PA.motor.limites(e);
+  for (const f of [1, 2, 3, 4]) assert.strictEqual(PA.motor.limites(e)[4][f], lim0[4][f]);
+});
+test('CP1-m: relatório e "próximo" na ordem da obra; texto da limpeza grossa', () => {
+  const r = PA.motor.relatorio(e, PA.motor.calcular(e, HOJE_FIXTURE), { empreiteira: 'Camargo' });
+  assert.deepStrictEqual(r.cabecalho.servicos.map(x => x.nome), ['Louças', 'Metais']);
+  assert.strictEqual(PA.modelo.POR_ID['limpeza-grossa'].aguardando, 'louças');
+});

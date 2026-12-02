@@ -18,7 +18,14 @@
     // Serviço em paralelo (Metais): o próprio prazo + o acumulado do serviço que ele segura.
     if (sv0 && sv0.paralelo) return (Number((estado.cronograma.servicos[sv0.id] || {}).prazo) || 0) + prazoAcum(estado, sv0.suc);
     // Cadeia principal: soma dos prazos dos serviços seguintes (CRONOGRAMA da v6), sem os paralelos.
-    for (const sv of M.SERVICOS) if (!sv.paralelo && sv.ordem >= ordem) s += Number(estado.cronograma.servicos[sv.id].prazo) || 0;
+    const linear = o => { let t = 0; for (const sv of M.SERVICOS) if (!sv.paralelo && sv.ordem >= o) t += Number(estado.cronograma.servicos[sv.id].prazo) || 0; return t; };
+    s = linear(ordem);
+    // Caminho mais longo: se o ramo paralelo (Metais) for maior que o resto da cadeia, os serviços até o anterior dele ganham a diferença.
+    for (const P of M.SERVICOS) {
+      if (!P.paralelo || ordem > P.preds[0]) continue;
+      const extra = prazoAcum(estado, P.ordem) - linear(P.preds[0] + 1);
+      if (extra > 0) s += extra;
+    }
     return s;
   }
   /** Datas-limite (CRONOGRAMA L:Q). WORKDAY sem feriados, como na v6; a Entrega usa a própria meta. */

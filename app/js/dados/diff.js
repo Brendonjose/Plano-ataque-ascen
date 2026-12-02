@@ -19,7 +19,8 @@
   function escreverEquipe(e, chave, v) {
     if (chave === 'piso_ds') e.piso.equipeDS = v;
     else if (chave === 'piso_jun') e.piso.equipeJun = v;
-    else e.cronograma.servicos[chave].equipe = v;
+    else if (e.cronograma.servicos[chave]) e.cronograma.servicos[chave].equipe = v;
+    else if (PA.modelo.POR_ID[chave]) { PA.modelo.migrarMetais(e); if (e.cronograma.servicos[chave]) e.cronograma.servicos[chave].equipe = v; }
   }
   /** Parâmetro sem os campos de equipe (que têm coleção própria). */
   function lerParam(e, chave) {
@@ -120,6 +121,8 @@
         e.historico.sort((x, y) => x.semana - y.semana);
       } else if (op.tipo === 'param') escreverParam(e, op.chave, op.valor);
     }
+    // Um parâmetro gravado por uma tela da versão anterior pode vir sem Metais: recompõe a partir de Louças.
+    PA.modelo.migrarMetais(e);
     return e;
   }
 

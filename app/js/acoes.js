@@ -91,7 +91,7 @@
   /** Mesmo código em vários aptos (modo seleção); mantém o resto de cada lançamento e a data de início de quem já tinha. */
   function lancarVarios(estado, servicoId, aptos, valor) {
     const s = PA.modelo.POR_ID[servicoId];
-    for (const a of aptos) checarDatas(servicoId, valor, estado.lancamentos[servicoId][a]);
+    for (const a of aptos) { try { checarDatas(servicoId, valor, estado.lancamentos[servicoId][a]); } catch (err) { throw new Error('Apto ' + a + ': ' + err.message); } }
     return alterar(estado, `${s.nome} · ${aptos.length} aptos`, e => {
       for (const a of aptos) {
         const anterior = e.lancamentos[servicoId][a];

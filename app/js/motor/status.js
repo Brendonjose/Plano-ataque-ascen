@@ -124,7 +124,8 @@
         // Início previsto (BASE!N): limite do serviço anterior na sequência, se for antes deste.
         let inicio = dataBase;
         if (s.ordem > 1) {
-          const la = limites[s.ordem - 1] ? limites[s.ordem - 1][a.final] : null;
+          const oa = s.paralelo ? s.preds[0] : s.ordem - 1; // anterior na sequência (Metais: Portas)
+          const la = limites[oa] ? limites[oa][a.final] : null;
           if (typeof la === 'number' && limite !== null && la < limite) inicio = Math.max(dataBase, la);
         }
         const l = estado.lancamentos[s.id][a.apto] || {};

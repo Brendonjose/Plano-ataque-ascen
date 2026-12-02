@@ -140,7 +140,7 @@
       const d = res.itens.filter(i => i.ordem === s.ordem && i.final === f);
       const D = d.filter(i => i.status !== 'Cancelado').length, E = d.filter(i => i.noBase === 1).length;
       const G = lim[s.ordem][f];
-      const Lp = s.ordem > 1 ? lim[s.ordem - 1][f] : null;
+      const Lp = s.ordem > 1 ? lim[s.paralelo ? s.preds[0] : s.ordem - 1][f] : null;
       const F = s.ordem === 1 ? db : (Lp < G ? Math.max(db, Lp) : db);
       linhas.push({ D, E, F, G });
     }

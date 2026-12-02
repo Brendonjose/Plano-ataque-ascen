@@ -36,7 +36,7 @@
       if (f.modo === 'apto') {
         const esc = lista.filter(i => i.status !== 'Cancelado');
         const concl = esc.filter(i => i.status === 'Concluído').length;
-        const prox = lista.find(i => i.status !== 'Concluído' && i.status !== 'Cancelado');
+        const prox = M.FLUXO.map(sv => lista[sv.ordem - 1]).find(i => i && i.status !== 'Concluído' && i.status !== 'Cancelado');
         const p = pct(concl, esc.length);
         const classe = !esc.length ? 'canc' : (p >= 1 ? 'ok' : 'p' + Math.min(4, Math.floor(p * 5)));
         c = { classe, rotulo: String(a.apto), sub: concl + '/' + esc.length, proximo: prox ? M.POR_ORDEM[prox.ordem].curto : null, atrasado: lista.some(i => i.atrasado) };

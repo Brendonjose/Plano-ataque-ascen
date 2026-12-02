@@ -22,9 +22,10 @@ migrate((app) => {
     const rc = achar('cronograma');
     if (!rc) return; // banco ainda sem dados (a importação da planilha já cria Metais)
     const cron = lerJson(rc);
-    if (!cron.servicos || cron.servicos.metais) return; // já convertido
-    cron.servicos.metais = cp(cron.servicos.loucas || { prazo: 0, unid: 1, produtividade: 1, equipe: 1, empreiteira: '' });
-    rc.set('valor', cron); tx.save(rc);
+    if (cron.servicos && !cron.servicos.metais) {
+      cron.servicos.metais = cp(cron.servicos.loucas || { prazo: 0, unid: 1, produtividade: 1, equipe: 1, empreiteira: '' });
+      rc.set('valor', cron); tx.save(rc);
+    }
     const re = achar('estrategia');
     if (re) {
       const est = lerJson(re);
