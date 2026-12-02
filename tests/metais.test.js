@@ -77,3 +77,19 @@ test('metais com outra empreiteira', () => {
   const r = PA.motor.relatorio(s, res, { empreiteira: 'Metais SA', incluirExecutados: true });
   assert.ok(r.linhas.length > 0 && r.linhas.every(l => l.servicoId === 'metais'));
 });
+test('backup antigo restaurado e estado local antigo ganham Metais', () => {
+  const velho = JSON.parse(JSON.stringify(e));
+  delete velho.cronograma.servicos.metais; delete velho.lancamentos.metais;
+  const txt = JSON.stringify({ tipo: 'plano-ataque-backup', geradoEm: '', estado: velho });
+  const r = PA.acoes.restaurarJSON(txt);
+  assert.ok(r.cronograma.servicos.metais && r.lancamentos.metais);
+  assert.deepStrictEqual(r.lancamentos.metais, e.lancamentos.metais);
+});
+test('carregar do servidor sem Metais (antes da migração) converte em memória', () => {
+  const v = PA.modelo.estadoVazio();
+  const ops = [{ tipo: 'param', chave: 'cronograma', valor: (() => { const c = JSON.parse(JSON.stringify(e.cronograma)); delete c.servicos.metais; return c; })() },
+    { tipo: 'lanc', servico: 'loucas', apto: 11, valor: { codigo: '1', dataReal: 46300 } }];
+  const s = PA.modelo.migrarMetais(PA.dados.aplicarOps(v, ops));
+  assert.ok(s.cronograma.servicos.metais);
+  assert.strictEqual(s.lancamentos.metais[11].codigo, '1');
+});

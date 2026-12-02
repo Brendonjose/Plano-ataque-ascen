@@ -112,6 +112,7 @@
       const ordem = { param: 0, equipe: 1, lanc: 2, pend: 2, manual: 2, semana: 2, vistoria: 2, compromisso: 2 };
       ops.sort((a, b) => ordem[a.tipo] - ordem[b.tipo]);
       e = PA.dados.aplicarOps(e, ops);
+      PA.modelo.migrarMetais(e); // servidor ainda sem a migração 6: converte só em memória
       e.meta.origem = 'servidor';
       return e;
     }

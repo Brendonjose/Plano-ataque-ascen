@@ -127,6 +127,7 @@
     if (!e || !e.lancamentos || !e.cronograma) throw new Error('Este arquivo não é um backup do Plano de Ataque.');
     const vazio = PA.modelo.estadoVazio();
     for (const k of Object.keys(vazio)) if (e[k] === undefined) e[k] = vazio[k];
+    PA.modelo.migrarMetais(e); // backup de antes da separação de Louças e Metais
     e.meta.pilhaDesfazer = [];
     return e;
   }
