@@ -1,6 +1,6 @@
 # Datas no lançamento, Louças × Metais e Serviços do dia — design
 
-Data: 02/12/2026 · Sistema: Plano de Ataque Ventisette (em produção: v3 com tela única; compromissos semanais aprovados, ainda não instalados na EC2)
+Data: 02/12/2026 · Sistema: Plano de Ataque Ventisette (em produção: v3 com tela única + compromissos semanais, instalados em 02/12)
 
 ## 1. Intenção
 
@@ -96,15 +96,20 @@ Para cada apto:
 
 - **Quem vê:** todos os perfis, só leitura. A empreiteira abre filtrada na própria empresa.
 - **Filtros:** dia (padrão hoje, com ◀ ▶ por dia útil), prumada e empreiteira.
+- **Data de referência = "Data a cumprir" do relatório da empreiteira** (pedido do Brendon, 02/12):
+  - se o apto tem compromisso da empreiteira e o serviço não foi executado, vale a **data combinada** do compromisso mais recente, com a marca *combinado*;
+  - se não tem, vale a data necessária.
+
+  Assim, relatório, compromissos e serviços do dia mostram a mesma data.
 - **Regra "deveria estar em execução" no dia D** (`D` = dia escolhido), para cada serviço e apto fora do escopo de cancelados:
-  - `janela = [dataNecessaria − ciclo do serviço (dias úteis, arredondado para cima, mínimo 1), dataNecessaria]`;
+  - `janela = [dataCumprir − ciclo do serviço (dias úteis, arredondado para cima, mínimo 1), dataCumprir]`;
   - entra na lista do dia se o item não está concluído e `D` está na janela;
-  - também entra se `D` passou da data necessária (marcado **atrasado**).
+  - também entra se `D` passou da data a cumprir (marcado **atrasado**).
 - **Por serviço** (um cartão cada, na ordem da obra, só os que têm itens):
   - resumo: "deveriam estar em execução: N · em execução: X · liberados e não começaram: Y · bloqueados: Z · atrasados: W";
-  - lista dos aptos com situação real (pill), empreiteira, data necessária, início informado (Parte 1) e pendências.
+  - lista dos aptos com situação real (pill), empreiteira, data a cumprir (com a marca *combinado* quando for o caso), início informado (Parte 1) e pendências.
 - **No topo:** total de frentes que deveriam estar ativas no dia × ativas de fato.
-- **Fonte dos números:** só dados que o motor já calcula (`dataNecessaria`, ciclo do cronograma, status, `dataInicio`). Sem coleção nova.
+- **Fonte dos números:** só dados que o sistema já tem (`dataCumprir` como no relatório, ciclo do cronograma, status, `dataInicio`). Sem coleção nova.
 
 ## 8. Testes (resumo)
 
