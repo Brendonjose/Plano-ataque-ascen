@@ -38,3 +38,19 @@ test('itens trazem o número de pendências abertas', () => {
   const it = [].concat(...Object.values(a.listas)).find(i => i.apto === 203);
   assert.ok(it.pendencias >= 1);
 });
+test('histórico: a curva prevista vai até a meta da obra (100%) e acompanha a mudança de meta', () => {
+  const D = PA.datas;
+  const h0 = res.historico;
+  const ult = h0.semanas[h0.semanas.length - 1];
+  assert.ok(Math.abs(ult.previsto - 1) < 1e-9, 'última semana em 100%: ' + ult.previsto);
+  assert.ok(ult.data >= e.cronograma.metaMacro, 'chega até a meta da obra');
+  // Meta 60 dias úteis mais tarde (obra e prumadas): curva mais longa e mais baixa no meio.
+  const s = PA.acoes.alterar(e, 'meta', x => {
+    x.cronograma.metaMacro = D.workday(x.cronograma.metaMacro, 60);
+    for (const f of [1, 2, 3, 4]) if (typeof x.cronograma.prumadas[f].meta === 'number') x.cronograma.prumadas[f].meta = D.workday(x.cronograma.prumadas[f].meta, 60);
+  });
+  const h1 = PA.motor.calcular(s, HOJE_FIXTURE).historico;
+  assert.ok(h1.semanas.length > h0.semanas.length);
+  assert.ok(h1.semanas[15].previsto < h0.semanas[15].previsto);
+  assert.ok(Math.abs(h1.semanas[h1.semanas.length - 1].previsto - 1) < 1e-9);
+});

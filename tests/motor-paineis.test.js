@@ -43,7 +43,7 @@ test('séries dos gráficos (APOIO_DASH)', () => {
 test('histórico e curva prevista', () => {
   const e = [], h = res.historico;
   confere(e, 'HISTÓRICO', 'C5', h.pctHoje); confere(e, 'HISTÓRICO', 'D5', h.concluidosHoje); confere(e, 'HISTÓRICO', 'E5', h.itensValidos);
-  h.semanas.forEach((s, i) => { confere(e, 'HISTÓRICO', 'C' + (9 + i), s.data); confere(e, 'HISTÓRICO', 'D' + (9 + i), s.previsto); });
+  h.semanas.slice(0, 20).forEach((s, i) => { /* a v6 tem 20 semanas */ confere(e, 'HISTÓRICO', 'C' + (9 + i), s.data); confere(e, 'HISTÓRICO', 'D' + (9 + i), s.previsto); });
   assert.deepStrictEqual(e, []);
 });
 test('painel macro', () => {
