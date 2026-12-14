@@ -146,7 +146,10 @@
     }
     const totalD = linhas.reduce((a, l) => a + l.D, 0);
     const semanas = [];
-    for (let k = 0; k < 20; k++) {
+    // Até a curva chegar a 100% (última data-limite), no mínimo as 20 semanas da v6 e no máximo 3 anos.
+    const fim = Math.max(...linhas.map(l => l.G).filter(isNum), db);
+    const nSem = Math.min(156, Math.max(20, Math.ceil((fim - db) / 7) + 1));
+    for (let k = 0; k < nSem; k++) {
       const t = db + 7 * k;
       let soma = 0;
       for (const l of linhas) soma += l.E + (l.D - l.E) * (l.G <= l.F ? (t >= l.G ? 1 : 0) : Math.max(0, Math.min(1, (t - l.F) / (l.G - l.F))));
