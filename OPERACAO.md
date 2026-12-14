@@ -120,6 +120,7 @@ Se não gostar da versão nova, volte para a anterior. Versões guardadas:
 
 | Branch | O que tem |
 |---|---|
+| `backup/v4-servicos-dia` | Metais separado, datas no lançamento e Serviços do dia, antes da curva do Histórico até 100% |
 | `backup/v3-compromissos` | v3 com compromissos semanais, antes de Metais separado, datas no lançamento e Serviços do dia |
 | `backup/v3-tela-unica` | v3 com a tela única Torre, antes dos compromissos semanais |
 | `backup/v3-estavel` | v3 com Torre e Lançar separados (antes da tela única) |
